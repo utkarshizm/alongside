@@ -9,11 +9,15 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/auth/*"]
   },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "alongside",
-    "database_id": "00000000-0000-4000-8000-000000000000",
-    "migrations_dir": "drizzle"
-  }],
-  "observability": {"enabled": true}
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "alongside",
+      "database_id": "2facc41f-6dc2-42b5-bc9c-b9f0c4975be7",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
 }

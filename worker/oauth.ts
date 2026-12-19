@@ -32,25 +32,25 @@ export async function authRoute(request: Request, env: Cloudflare.Env) {
   if (url.pathname !== "/auth/callback") return new Response("Not found", { status: 404 });
   const data = await verifyToken<OAuthState>("oauth", getCookie(request, OAUTH_COOKIE), env.SESSION_SECRET);
   const code = url.searchParams.get("code");
-  if (!data || !code || url.searchParams.get("state") !== data.state) return failure(request);
+  if (!data || !code || url.searchParams.get("state") !== data.state) { console.warn("[alongside-auth] Invalid OAuth state or missing code"); return failure(request); }
   try {
     const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID!, client_secret: env.GITHUB_CLIENT_SECRET!, code, redirect_uri: redirectUri, code_verifier: data.verifier })
     });
-    const token = await tokenResponse.json() as { access_token?: string };
-    if (!tokenResponse.ok || !token.access_token) return failure(request);
+    const token = await tokenResponse.json() as { access_token?: string; error?: string };
+    if (!tokenResponse.ok || !token.access_token) { console.warn("[alongside-auth] Token exchange failed:", tokenResponse.status, token.error); return failure(request); }
     const headers = { Authorization: "Bearer " + token.access_token, Accept: "application/vnd.github+json", "User-Agent": "Alongside" };
     const [profileResponse, emailResponse] = await Promise.all([
       fetch("https://api.github.com/user", { headers }),
       fetch("https://api.github.com/user/emails", { headers })
     ]);
-    if (!profileResponse.ok || !emailResponse.ok) return failure(request);
+    if (!profileResponse.ok || !emailResponse.ok) { console.warn("[alongside-auth] Profile request failed:", profileResponse.status, emailResponse.status); return failure(request); }
     const profile = await profileResponse.json() as { id: number; login: string; name?: string | null };
     const emails = await emailResponse.json() as Array<{email:string;verified:boolean;primary:boolean}>;
     const verified = Array.isArray(emails) && emails.find(email => email.primary && email.verified && typeof email.email === "string");
-    if (!verified || !Number.isSafeInteger(profile.id) || profile.id <= 0) return failure(request);
+    if (!verified || !Number.isSafeInteger(profile.id) || profile.id <= 0) { console.warn("[alongside-auth] No verified primary email or invalid user identity"); return failure(request); }
     const identity: Identity = { id: "github:" + profile.id, email: verified.email.slice(0,254), name: (profile.name || profile.login || "Customer").slice(0,100) };
     const signed = await signToken("session", identity, env.SESSION_SECRET!, SESSION_SECONDS);
     return redirect(safeReturnTo(data.returnTo), [cookie(SESSION_COOKIE, signed, SESSION_SECONDS, request),cookie(OAUTH_COOKIE,"",0,request)]);
