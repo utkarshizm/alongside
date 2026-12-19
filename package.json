@@ -1,0 +1,41 @@
+{
+  "name": "alongside-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "wrangler dev --local --ip 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/auth-smoke.mjs && node tests/api-smoke.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "wrangler d1 migrations apply alongside --local",
+    "db:remote": "wrangler d1 migrations apply alongside --remote",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.2",
+    "lucide-react": "1.31.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260515.1",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "drizzle-kit": "0.31.10",
+    "esbuild": "0.28.0",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vite": "8.0.13",
+    "wrangler": "4.92.0"
+  },
+  "overrides": {
+    "miniflare": {"sharp": "0.35.4"}
+  }
+}

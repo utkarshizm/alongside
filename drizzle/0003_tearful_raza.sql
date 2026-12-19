@@ -1,0 +1,2 @@
+ALTER TABLE `alongside_partners` ADD `gender` text DEFAULT 'Prefer not to say' NOT NULL;--> statement-breakpoint
+ALTER TABLE `alongside_requests` ADD `gender_preference` text DEFAULT 'No preference' NOT NULL;

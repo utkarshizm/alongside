@@ -1,0 +1,4 @@
+GITHUB_CLIENT_ID=replace-with-local-oauth-client-id
+GITHUB_CLIENT_SECRET=replace-with-local-oauth-client-secret
+SESSION_SECRET=replace-with-a-random-64-character-hex-string
+ALONGSIDE_ADMIN_EMAIL=replace-with-your-verified-github-email
