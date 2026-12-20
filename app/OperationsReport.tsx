@@ -35,24 +35,30 @@ function Trend({daily}:{daily:Report["daily"]}){
 export function OperationsReport({snapshot}:{snapshot:unknown}){
  const [days,setDays]=useState(30)
  const [data,setData]=useState<Report|null>(null)
- const [failed,setFailed]=useState(false)
+ const [failed,setFailed]=useState("")
  const [retry,setRetry]=useState(0)
  useEffect(()=>{
   const control=new AbortController()
-  setData(null);setFailed(false)
+  setData(null);setFailed("")
   async function load(){
     try{
       const response=await fetch("/api/marketplace",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"operationsReport",days}),signal:control.signal})
-      if(!response.ok)throw Error()
+      if(!response.ok){
+        const reason=await response.json().catch(()=>({})) as {section?:string}
+        const part=typeof reason?.section==="string" && /^[a-z]{1,20}$/.test(reason.section)?" · "+reason.section:""
+        const hint=response.status===401?"Session expired. Sign in again.":response.status===403?"Check your admin session and site origin.":response.status===400?"Check the deployed API version.":"Check Worker logs."
+        if(!control.signal.aborted)setFailed("Report unavailable (HTTP "+response.status+part+"). "+hint)
+        return
+      }
       const report:Report=await response.json()
       if(!control.signal.aborted)setData(report)
-    }catch{if(!control.signal.aborted)setFailed(true)}
+    }catch{if(!control.signal.aborted)setFailed("Could not read the report response. Check your connection and Worker logs.")}
   }
   void load()
   return ()=>control.abort()
  },[snapshot,days,retry])
  const range=<div className="op-head"><h2>Service activity</h2><div className="op-range">{[7,30,90].map(n=><button key={n} aria-pressed={n===days} onClick={()=>setDays(n)}>{n} days</button>)}</div></div>
- if(!data||data.days!==days)return <section className="op-report">{range}{failed?<div role="alert">Report unavailable. Check administrator access and the API deployment. <button className="text-btn" onClick={()=>setRetry(r=>r+1)}>Retry</button></div>:<p role="status">Loading activity…</p>}</section>
+ if(!data||data.days!==days)return <section className="op-report">{range}{failed?<div role="alert">{failed} <button className="text-btn" onClick={()=>setRetry(r=>r+1)}>Retry</button></div>:<p role="status">Loading activity…</p>}</section>
  const by=(k:string)=>data.groups.filter(g=>g.kind===k).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label))
  const find=(k:string,l:string)=>data.groups.find(g=>g.kind===k&&g.label===l)
  const count=(k:string,l:string)=>find(k,l)?.n??0
@@ -90,8 +96,8 @@ export function OperationsReport({snapshot}:{snapshot:unknown}){
     <strong>{count("supply","available")} of {count("supply","approved")} approved</strong>
     <p>Marked available now. Individual times still need confirmation.</p></article>
    <article className="glass op-box"><h3>AI attempts · since {clock(data.hour)} IST</h3>
-    <strong>{count("ai","planner")} planner · {count("ai","ranking")} ranking</strong>
-    <p>Calls counted against hourly limits, including failed attempts. Counters reset on the UTC hour. The date filter does not affect this section.</p></article>
+    {data.usageAvailable===false?<p>AI counters unavailable. Booking metrics are still available.</p>:<><strong>{count("ai","planner")} planner · {count("ai","ranking")} ranking</strong>
+    <p>Calls counted against hourly limits, including failed attempts. Counters reset on the UTC hour. The date filter does not affect this section.</p></>}</article>
   </div>
  </section>
 }
