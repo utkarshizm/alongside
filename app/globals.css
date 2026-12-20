@@ -778,3 +778,25 @@ html[data-theme=dark] .site:before{opacity:.57;mix-blend-mode:screen}
 @media(max-width:960px) and (min-width:841px){.nav-shell .brand{font-size:20px}.nav-shell .nav button{font-size:12px}.nav-actions{gap:3px}.nav-shell .nav{gap:10px}}
 @media(max-width:360px){.nav-shell .nav-actions .btn.small{font-size:12px}.hero-submit.btn{font-size:12px;padding-inline:5px;gap:5px}}
 html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23bfd4ff' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+
+.reason-panel{border:1px solid var(--border);background:var(--glass);border-radius:19px;overflow:hidden;margin-bottom:14px;transition:border-color .2s}
+.reason-panel.picked{border-color:var(--accent-edge)}
+.reason-panel .match-card{margin:0;border:none;border-radius:17px;overflow-wrap:anywhere}
+.reason-panel .match-card:focus-visible{outline-offset:-4px}
+.match-reasons{padding:0 17px;color:var(--ink);font-size:14px}
+.match-reasons summary{cursor:pointer;color:var(--accent-dark);font-weight:650;padding:13px 0}
+.match-reasons summary span{float:right;font-size:12px;color:var(--muted);font-weight:500}
+.match-reasons ul{padding-left:18px;list-style:disc;margin-bottom:14px}
+.match-reasons li{margin:5px 0}
+.match-reasons li::marker{color:var(--accent)}
+.match-reasons p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
+.match-reasons>p{padding-bottom:16px}
+.match-math{border-radius:14px;background:var(--paper-subtle);padding:15px;margin-bottom:16px}
+.match-math>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.match-math strong{font-variant-numeric:tabular-nums;color:var(--accent-dark)}
+.match-math label{display:grid;grid-template-columns:1fr auto;font-size:13px;gap:4px;margin-bottom:12px}
+.match-math meter{grid-column:1/-1;width:100%;height:13px}
+.match-math meter::-webkit-meter-bar{background:var(--border);border:none}
+.match-math meter::-webkit-meter-optimum-value{background:var(--accent);border-radius:8px}
+.match-math meter::-moz-meter-bar{background:var(--accent)}
+@media(max-width:520px){.match-reasons summary span{display:none}.match-math label{display:flex}.match-reasons{padding-inline:12px}}
