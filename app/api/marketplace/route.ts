@@ -1,6 +1,6 @@
 import {cleanTurns,draftPlan} from "../../../lib/planner";
 import {durations} from "../../../lib/marketplace";
-import { rank } from "../../../lib/matching";
+import { rankDetails } from "../../../lib/matching";
 import { env } from "cloudflare:workers";
 import { authenticate } from "../../../lib/session";
 import { areas,categories,languages,tiers,quote,validate,getWindow,score,isProfileGender,RequestData,Partner } from "../../../lib/marketplace";
@@ -63,8 +63,8 @@ export async function POST(req:Request){try{
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{
     const shortlist=candidates.sort((a,b)=>b.score-a.score);
-    const ids=await Promise.race([rank(env.AI,d.tasks,shortlist),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("Timeout")),8000)})]);
-    return json({ids:[...ids,...shortlist.slice(12).map(p=>p.id)],mode:"semantic"});
+    const details=await Promise.race([rankDetails(env.AI,d.tasks,shortlist),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("Timeout")),8000)})]);
+    return json({details,ids:[...details.map(row=>row.id),...shortlist.slice(12).map(p=>p.id)],mode:"semantic"});
   }catch{return fail("AI unavailable",503)}
   finally{clearTimeout(timer)}
  }

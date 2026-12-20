@@ -45,6 +45,23 @@ await call("legacy",{action:"apply",application:{...application,name:"Legacy Com
 assert.equal((await call("legacy",null,200)).profile.gender,"Prefer not to say");
 await call("female-provider",{action:"apply",application:{...application,name:"QA Female Companion",gender:"Female"}},200);
 await call("operator",{action:"providerReview",id:idFor("female-provider"),status:"Approved",screened:true},200);
+const comparePayload={action:"semanticMatch",request:{...request,gender_preference:"No preference"}};
+await call(null,comparePayload,401);
+globalThis.__alongsideTestEnv.AI={run:async(_,input)=>({data:input.text.map(()=>[1,0])})};
+const compared=await call("qa-ranking",comparePayload,200);
+assert.equal(compared.mode,"semantic");
+assert.equal(compared.details.length,2);
+assert.deepEqual(compared.ids,compared.details.map(r=>r.id));
+for(const r of compared.details){
+ assert.deepEqual(Object.keys(r).sort(),["id","rules","task"]);
+ assert.equal(r.task,60);
+ assert.equal(r.rules,0.4*96);
+}
+const singleMatch=await call("qa-ranking",{...comparePayload,request:{...request,gender_preference:"Female"}},200);
+assert.equal(singleMatch.mode,"standard");
+assert.equal(singleMatch.ids.length,1);
+assert.equal(singleMatch.details,undefined);
+delete globalThis.__alongsideTestEnv.AI;
 await call("invalid-provider",{action:"apply",application:{...application,gender:"invalid"}},400);
 await call("other",{action:"profileGender",gender:"Female"},403);
 await call("provider",{action:"profileGender",gender:"invalid"},400);
