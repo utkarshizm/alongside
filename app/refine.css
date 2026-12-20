@@ -1,0 +1,39 @@
+.visit-track{margin-block:14px;border-block:1px solid var(--border);padding:12px 0;min-width:0}
+.visit-track summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:.92rem}
+.visit-track ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:6px;margin:14px 0;list-style:none;padding:0}
+.visit-track button,.city-grid button,.lang-switch{color:var(--ink);border:1px solid var(--border);background:var(--glass);border-radius:14px;cursor:pointer;font-size:.82rem;font-weight:600;transition:background .22s,color .22s,box-shadow .22s}
+.visit-track button{height:100%;width:100%;padding:9px 4px;display:flex;align-items:center;flex-direction:column;gap:6px}
+.visit-track button span{border-radius:50%;width:24px;line-height:24px;background:var(--paper-subtle)}
+.visit-track [data-past=true] span{color:var(--accent);background:var(--accent-soft)}
+.visit-track [aria-current=step] span,.city-grid button[aria-pressed=true]{color:var(--on-accent);background:var(--accent)}
+.visit-track button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.visit-track p{font-size:.9rem;color:var(--muted)}
+.gd-visit>div:first-child{flex:1;min-width:0}
+.city-panel{border-radius:24px;padding:12px;margin-bottom:14px;min-width:0}
+.city-grid{position:relative;height:clamp(255px,29vw,340px);border-radius:18px;background:radial-gradient(var(--accent-edge) .6px,transparent .8px) 0 0/18px 18px,var(--accent-soft);isolation:isolate}
+.city-grid svg{position:absolute;width:100%;height:100%;color:var(--accent);z-index:-1}
+.city-grid button{position:absolute;transform:translate(-50%,-50%);width:32%;max-width:132px;min-height:44px;padding:4px;line-height:1.3;backdrop-filter:blur(10px);box-shadow:0 4px 12px #15302312}
+.city-grid button:hover,.lang-switch:hover{box-shadow:0 0 0 2px var(--focus)}
+.city-panel small{display:block;margin:12px 4px;color:var(--muted)}
+.lang-switch{padding:6px 12px;margin:4px 8px;min-height:36px}
+html[lang=hi] :is(h1,h2,h3,button,legend,label,.label-over,em){letter-spacing:normal;line-height:1.38}
+html[lang=hi] :is(p,summary,option){line-height:1.65}
+html[lang=hi] .hero-content h1{font-size:clamp(2.5rem,5.5vw,5rem)}
+.visit-load{display:grid;gap:12px;color:var(--muted);margin:20px auto;font-size:.88rem}
+.visit-load.demo{max-width:880px;padding:5vw}
+.visit-load>div{display:grid;gap:10px;border-radius:18px;padding:18px;border:1px solid var(--border);background:var(--glass)}
+.visit-load i{width:60%;height:11px;border-radius:8px;background:linear-gradient(100deg,var(--line) 30%,var(--accent-soft),var(--line) 70%);background-size:240% 100%}
+.visit-load i:first-child{height:18px;width:35%}
+.visit-load i:last-child{width:80%}
+.visit-load.profiles>div{grid-template-columns:48px 1fr}
+.visit-load.profiles i:first-child{grid-row:span 2;width:46px;height:46px;border-radius:50%}
+.visit-load.analytics>div:last-child i{height:38px}
+@keyframes shimmer-visit{to{background-position:-240% 0}}
+@keyframes reveal-mode{from{clip-path:circle(0 at var(--tap-x) var(--tap-y))}to{clip-path:circle(150vmax at var(--tap-x) var(--tap-y))}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=reduced]) .visit-load i{animation:shimmer-visit 1.65s linear infinite}
+ html[data-reveal]::view-transition-old(root),html[data-reveal]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+ html[data-reveal]::view-transition-new(root){animation:reveal-mode .51s cubic-bezier(.22,.66,.25,1) both}
+ html[data-reveal] *{transition:none!important}
+}
+@media(max-width:580px){.gd-visit:has(.visit-track){flex-direction:column;align-items:stretch}.visit-track ol{grid-template-columns:repeat(2,minmax(0,1fr))}}

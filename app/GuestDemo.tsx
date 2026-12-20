@@ -1,3 +1,5 @@
+import {Timeline} from "./VisitUI"
+import {useLocale} from "./Language"
 import {useState} from "react"
 import {ArrowRight,ArrowUpRight,RotateCcw,Sparkles} from "lucide-react"
 import {AppearanceSettings} from "./appearance"
@@ -12,6 +14,7 @@ function Person({index}:{index:number}){
  return <div className="gd-person"><span aria-hidden="true">{p[1].split(" ").map(s=>s[0]).join("")}</span><div><h3>{p[1]}</h3><p>{p[2]} · {p[4]} years</p></div></div>
 }
 export default function GuestDemo(){
+ useLocale()
  const [tab,setTab]=useState(0),[index,pick]=useState(0),[hi,hindi]=useState(false)
  function jump(n:number){setTab(n);window.scrollTo({top:0,behavior:"instant"})}
  const [hours,duration]=useState(2),[days,range]=useState(30)
@@ -59,7 +62,7 @@ export default function GuestDemo(){
    {tab===2&&<section className="gd-panel glass"><div className="gd-title"><h2>Sample visits</h2><button className="text-btn" onClick={()=>jump(3)}>View analytics →</button></div>
     {message&&<p role="status" className="gd-note">{message}</p>}
     {rows.slice(0,limit).map((r,i)=><article className="gd-visit" key={i}><div><Person index={r.person}/><p>{r.age?r.age+" days ago":"Today"} · {r.hours} h · {fee(r.person,r.hours)} · {r.status}</p>
-    {r.rating>0&&<p>{r.rating}/5 · {people[r.person][5]}</p>}</div>
+    <Timeline key={r.status} status={r.status}/>{r.rating>0&&<p>{r.rating}/5 · {people[r.person][5]}</p>}</div>
     {r.status==="Requested"&&<button className="btn secondary small" onClick={()=>{save(rows.map((x,j)=>j===i?{...x,status:"Cancelled"}:x));notice("Sample request cancelled.")}}>Cancel sample</button>}</article>)}
     {limit<rows.length&&<button className="text-btn" onClick={()=>more(limit+6)}>Show more visits</button>}</section>}
    {tab===3&&<section className="gd-panel glass"><div className="gd-title"><h2>Sample activity</h2><div className="gd-switch">{[7,30,90].map(n=><button key={n} aria-pressed={days===n} onClick={()=>range(n)}>{n} days</button>)}</div></div>

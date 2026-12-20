@@ -1,3 +1,4 @@
+import {tr,locale} from "../lib/locale"
 import {useEffect,useRef,useState} from "react"
 import {ArrowUp,RotateCcw} from "lucide-react"
 import {areas,categories,durations,tiers,money,quote,suggest} from "../lib/marketplace"
@@ -70,53 +71,53 @@ export function VisitPlanner({signedIn,api,apply,existing}:Props){
       }else next=fallback()
       if(!manual)setTasks(t=>history.length?syncDescription(t,draft,next):text)
       setChecked(false);setDraft(next)
-      setHistory(h=>[...h,{text,reply:replyFor(next,/[ऀ-ॿ]/.test(turns.join(""))),basic}])
+      setHistory(h=>[...h,{text,reply:replyFor(next,locale()==="hi"||/[ऀ-ॿ]/.test(turns.join(""))),basic}])
     }finally{setPending("");lock.current=false}
   }
   return <div className="visit-chat">
-    <h2>Plan your visit</h2>
-    <p>{ai?"English, Hindi or Hinglish · Messages go to Cloudflare Workers AI. Leave out personal details.":"Basic planner · English keyword suggestions. You can edit every field."}</p>
-    <div ref={log} role="log" aria-label="Planning conversation" className="vc-log">
-      <div className="vc-bubble">What do you need help with? Include an area and duration if you know them.</div>
+    <h2>{tr("Plan your visit")}</h2>
+    <p>{tr(ai?"English, Hindi or Hinglish · Messages go to Cloudflare Workers AI. Leave out personal details.":"Basic planner · English keyword suggestions. You can edit every field.")}</p>
+    <div ref={log} role="log" aria-label={tr("Planning conversation")} className="vc-log">
+      <div className="vc-bubble">{tr("What do you need help with? Include an area and duration if you know them.")}</div>
       {history.map((t,i)=><div className="vc-pair" key={i}>
         <div className="vc-bubble vc-you">{t.text}</div>
-        <div className="vc-bubble"><small>{t.basic?"Basic planner":"Alongside"}</small>{t.reply}</div>
+        <div className="vc-bubble"><small>{tr(t.basic?"Basic planner":"Alongside")}</small>{t.reply}</div>
       </div>)}
       {pending&&<><div className="vc-bubble vc-you">{pending}</div>
-        <div className="vc-bubble vc-wait">Preparing your draft <i/><i/><i/></div></>}
+        <div className="vc-bubble vc-wait">{tr("Preparing your draft")} <i/><i/><i/></div></>}
     </div>
-    {warning&&<p role="status">{warning}</p>}
+    {warning&&<p role="status">{tr(warning)}</p>}
     {!limited&&<form onSubmit={e=>{e.preventDefault();void send()}}>
       {!pending&&!input.trim()&&chips.length>0&&<div className="chip-grid">{chips.map(x=>
-        <button key={x} type="button" className="chip" onClick={()=>{setInput(x);field.current?.focus()}}>{x}</button>)}</div>}
+        <button key={x} type="button" className="chip" onClick={()=>{setInput(ai?tr(x):x);field.current?.focus()}}>{tr(x)}</button>)}</div>}
       <div className="vc-input">
-        <textarea autoFocus ref={field} rows={2} maxLength={500} aria-label="Message" value={input} disabled={!!pending}
-          placeholder={history.length?"Tell me what to change…":"Compare laptops in Noida for two hours…"}
+        <textarea autoFocus ref={field} rows={2} maxLength={500} aria-label={tr("Message")} value={input} disabled={!!pending}
+          placeholder={tr(history.length?"Tell me what to change…":"Compare laptops in Noida for two hours…")}
           onChange={e=>setInput(e.target.value)}
           onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
-        <button type="submit" className="btn primary" aria-label={ai?"Send to AI":"Send to basic planner"} disabled={!input.trim()||!!pending}><ArrowUp size={19}/></button>
+        <button type="submit" className="btn primary" aria-label={tr(ai?"Send to AI":"Send to basic planner")} disabled={!input.trim()||!!pending}><ArrowUp size={19}/></button>
       </div>
     </form>}
     <div className="vc-tools">
-      {signedIn&&!history.length?<button className="text-btn" disabled={!!pending} onClick={()=>setLocal(!local)}>{ai?"Use basic planner":"Use AI planner"}</button>:
-      <small>{limited?"Message limit reached · Edit below":(ai?"AI":"Basic")+" · "+history.length+"/6"}</small>}
-      {!!history.length&&<button disabled={!!pending} className="text-btn" onClick={reset}><RotateCcw size={13}/> Start over</button>}
+      {signedIn&&!history.length?<button className="text-btn" disabled={!!pending} onClick={()=>setLocal(!local)}>{tr(ai?"Use basic planner":"Use AI planner")}</button>:
+      <small>{limited?tr("Message limit reached · Edit below"):(ai?"AI":tr("Basic"))+" · "+history.length+"/6"}</small>}
+      {!!history.length&&<button disabled={!!pending} className="text-btn" onClick={reset}><RotateCcw size={13}/> {tr("Start over")}</button>}
     </div>
-    {!!history.length&&!pending&&<section className="vc-card" aria-label="Editable visit draft">
-      <div className="vc-price"><h3>Visit draft</h3><strong aria-live="polite">{fee?money(fee):"Fee pending"}</strong></div>
-      <p>Service fee only. Travel and purchases are separate.</p>
+    {!!history.length&&!pending&&<section className="vc-card" aria-label={tr("Editable visit draft")}>
+      <div className="vc-price"><h3>{tr("Visit draft")}</h3><strong aria-live="polite">{fee?money(fee):tr("Fee pending")}</strong></div>
+      <p>{tr("Service fee only. Travel and purchases are separate.")}</p>
       <div className="vc-grid">
-        <label>Support<select value={draft.tier} onChange={e=>change({...draft,tier:e.target.value})}><option value="">Choose support</option>{tiers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        <label>Occasion<select value={draft.category} onChange={e=>change({...draft,category:e.target.value})}><option value="">Choose occasion</option>{categories.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Area<select value={draft.area} onChange={e=>change({...draft,area:e.target.value})}><option value="">Choose area</option>{areas.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Duration<select value={draft.duration} onChange={e=>change({...draft,duration:Number(e.target.value)})}><option value={0}>Choose hours</option>{durations.map(n=><option key={n} value={n}>{n} {n===1?"hour":"hours"}</option>)}</select></label>
+        <label>{tr("Support")}<select value={draft.tier} onChange={e=>change({...draft,tier:e.target.value})}><option value="">{tr("Choose support")}</option>{tiers.map(t=><option key={t.id} value={t.id}>{tr(t.name)}</option>)}</select></label>
+        <label>{tr("Occasion")}<select value={draft.category} onChange={e=>change({...draft,category:e.target.value})}><option value="">{tr("Choose occasion")}</option>{categories.map(x=><option key={x} value={x}>{tr(x)}</option>)}</select></label>
+        <label>{tr("Area")}<select value={draft.area} onChange={e=>change({...draft,area:e.target.value})}><option value="">{tr("Choose area")}</option>{areas.map(x=><option key={x} value={x}>{tr(x)}</option>)}</select></label>
+        <label>{tr("Duration")}<select value={draft.duration} onChange={e=>change({...draft,duration:Number(e.target.value)})}><option value={0}>{tr("Choose hours")}</option>{durations.map(n=><option key={n} value={n}>{n} {tr(n===1?"hour":"hours")}</option>)}</select></label>
       </div>
-      <label>Task description<textarea rows={2} maxLength={500} value={tasks} onChange={e=>{setTasks(e.target.value);setManual(true);setChecked(false)}}/></label>
-      {!taskOK&&<p>Describe the task in 10–500 characters.</p>}
-      {review&&<label className="vc-check"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>I checked the description against the latest visit details.</label>}
-      {adjusted&&ai&&<p>Further AI replies use the conversation and may replace dropdown selections.</p>}
-      {!!input.trim()&&<p>Send or clear your message before reviewing.</p>}
-      <button className="btn primary wide" disabled={!ready||!taskOK||!!input.trim()||(review&&!checked)} onClick={()=>apply(draft,tasks.trim())}>Review in booking form</button>
+      <label>{tr("Task description")}<textarea rows={2} maxLength={500} value={tasks} onChange={e=>{setTasks(e.target.value);setManual(true);setChecked(false)}}/></label>
+      {!taskOK&&<p>{tr("Describe the task in 10–500 characters.")}</p>}
+      {review&&<label className="vc-check"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>{tr("I checked the description against the latest visit details.")}</label>}
+      {adjusted&&ai&&<p>{tr("Further AI replies use the conversation and may replace dropdown selections.")}</p>}
+      {!!input.trim()&&<p>{tr("Send or clear your message before reviewing.")}</p>}
+      <button className="btn primary wide" disabled={!ready||!taskOK||!!input.trim()||(review&&!checked)} onClick={()=>apply(draft,tasks.trim())}>{tr("Review in booking form")}</button>
     </section>}
   </div>
 }
