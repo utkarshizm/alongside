@@ -2,6 +2,7 @@ import {useEffect,useState} from "react"
 import {money,tiers} from "../lib/marketplace"
 import type {Group,Report} from "../lib/operations"
 import "./operations.css"
+import {Skeleton} from "./VisitUI"
 
 const clock=(iso:string)=>new Date(iso).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false})
 const short=(date:string)=>new Date(date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})
@@ -58,7 +59,7 @@ export function OperationsReport({snapshot}:{snapshot:unknown}){
   return ()=>control.abort()
  },[snapshot,days,retry])
  const range=<div className="op-head"><h2>Service activity</h2><div className="op-range">{[7,30,90].map(n=><button key={n} aria-pressed={n===days} onClick={()=>setDays(n)}>{n} days</button>)}</div></div>
- if(!data||data.days!==days)return <section className="op-report">{range}{failed?<div role="alert">{failed} <button className="text-btn" onClick={()=>setRetry(r=>r+1)}>Retry</button></div>:<p role="status">Loading activity…</p>}</section>
+ if(!data||data.days!==days)return <section className="op-report">{range}{failed?<div role="alert">{failed} <button className="text-btn" onClick={()=>setRetry(r=>r+1)}>Retry</button></div>:<Skeleton kind="analytics"/>}</section>
  const by=(k:string)=>data.groups.filter(g=>g.kind===k).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label))
  const find=(k:string,l:string)=>data.groups.find(g=>g.kind===k&&g.label===l)
  const count=(k:string,l:string)=>find(k,l)?.n??0
