@@ -1,17 +1,17 @@
 import {DatabaseSync} from "node:sqlite"
 import {readFileSync,readdirSync} from "node:fs"
 import assert from "node:assert/strict"
-import {makeReport,windowFor,reportSQL} from "../lib/operations.ts"
+import {makeReport,windowFor,reportQueries,reportArgs} from "../lib/operations.ts"
 const db=new DatabaseSync(":memory:")
 for(const f of readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort())db.exec(readFileSync("drizzle/"+f,"utf8"))
 const now=Date.parse("2026-12-20T18:31:00.000Z")
 const {start,bucket}=windowFor(7,now)
 assert.equal(start,"2026-12-14T18:30:00.000Z")
 assert.throws(()=>windowFor(10,now))
-const query=db.prepare(reportSQL)
+
 function report(days){
  const w=windowFor(days,now)
- return makeReport(days,now,query.all(w.start,w.end,w.bucket))
+ return makeReport(days,now,reportQueries.flatMap(([section,sql])=>db.prepare(sql).all(...reportArgs(section,w))))
 }
 assert.ok(report(90).daily.every(d=>d.count===0))
 const insert=db.prepare("INSERT INTO alongside_requests(id,created,status,customer,email,name,tier,category,area,language,start,end,duration,price,tasks,meeting,partner,updated,rating,budget) VALUES (?,?,?,'c','private@example.com','Customer','expert','Electronics & appliances','Noida','Hindi','a','b',2,799,'secret task','secret location','p','u',?,0)")

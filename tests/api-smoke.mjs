@@ -114,4 +114,9 @@ assert.equal(metrics.daily.length,30);
 assert.equal(metrics.groups.find(g=>g.kind==="status"&&g.label==="Completed").n,1);
 assert.ok(metrics.groups.some(g=>g.kind==="companion"&&g.stars===5));
 assert.doesNotMatch(JSON.stringify(metrics),/@example\.test|QA review|Metro entrance/);
+assert.equal(metrics.usageAvailable,true);
+sqlite.exec("DROP TABLE alongside_ai_usage"); // In-memory test database only
+const partial=await call("operator",reportRequest,200);
+assert.equal(partial.usageAvailable,false);
+assert.equal(partial.groups.find(g=>g.kind==="status"&&g.label==="Completed").n,1);
 console.log("All isolated marketplace API smoke checks passed.");
