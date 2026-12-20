@@ -1,9 +1,10 @@
 "use client";
 
-import {CalendarDays, Check, CheckCircle2, ChevronDown, Clock, Headphones, HandHelping, MapPin, Search, ShieldCheck, ShoppingBag, Sparkles, Users, ClipboardCheck} from "lucide-react";
-import {areas, categories, durations, genderPreferences, money, tiers, type GenderPreference, type RequestData} from "../lib/marketplace";
+import {ArrowRight, CalendarDays, Check, CheckCircle2, ChevronDown, Clock, Headphones, HandHelping, MapPin, ShieldCheck, ShoppingBag, Sparkles, Users, ClipboardCheck} from "lucide-react";
+import {areas, categories, durations, genderPreferences, quote, money, tiers, type GenderPreference, type RequestData} from "../lib/marketplace";
 
 type HomeProps = {
+  signedIn?: boolean;
   request: RequestData;
   update: <K extends keyof RequestData>(key: K, value: RequestData[K]) => void;
   onBook: (tier?: string) => void;
@@ -28,17 +29,17 @@ const questions = [
   {question: "Can I change or cancel my request?", answer: "You can edit your plans before submitting and cancel through My requests before check-in. For changes to a submitted request, contact support."},
 ];
 
-export function MarketplaceHome({request, update, onBook, onPlanner, onPartner, onPolicy, onSupport}: HomeProps) {
+export function MarketplaceHome({signedIn, request, update, onBook, onPlanner, onPartner, onPolicy, onSupport}: HomeProps) {
   return (
     <main className="landing" id="main-content">
       <section className="wrap hero">
         <div className="hero-content">
-          <div className="location-tag"><MapPin size={16} strokeWidth={2}/> Available in Delhi NCR</div>
+          <div className="location-tag"><MapPin size={16} strokeWidth={2}/> Delhi NCR, India</div>
           <h1>Good company.<br/><em>Better days.</em></h1>
-          <p>Find a local companion for everyday errands, electronics, shopping or special occasions. Choose the support that feels right for you.</p>
+          <p>Get local help with shopping, errands and special occasions across Delhi NCR.</p>
           <div className="hero-actions">
-            <button className="btn primary large" onClick={() => onBook()}>Find a companion</button>
-            <button className="btn secondary large" onClick={onPlanner}><Sparkles size={17}/> Help me plan</button>
+            <button className="btn primary large" onClick={onPlanner}><Sparkles size={18}/> {signedIn?"Plan with AI":"Help me plan"}</button>
+            <button className="btn secondary large" onClick={() => onBook()}>Find a companion <ArrowRight size={16}/></button>
           </div>
           <div className="hero-proof">
             <span><CheckCircle2 size={17}/> Transparent estimates</span>
@@ -46,20 +47,21 @@ export function MarketplaceHome({request, update, onBook, onPlanner, onPartner, 
           </div>
         </div>
         <form className="glass hero-booking" onSubmit={event => {event.preventDefault(); onBook();}} aria-label="Plan a visit">
-          <div className="booking-intro"><div className="small-icon"><CalendarDays size={23} strokeWidth={1.7}/></div><div><h2>Plan your visit</h2><p>Tell us what you need and who you'd prefer.</p></div></div>
+          <div className="booking-intro"><div className="small-icon"><CalendarDays size={23} strokeWidth={1.7}/></div><div><h2>Plan your visit</h2><p>Choose your support and see the fee upfront.</p></div></div>
           <div className="hero-fields">
-            <label className="full-field"><span><ShoppingBag size={17}/> What do you need help with?</span><select value={request.category} onChange={event => update("category", event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+            <label className="occasion-input"><span><ShoppingBag size={17}/> Occasion</span><select value={request.category} onChange={event => update("category", event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
+            <label><span><HandHelping size={17}/> Support</span><select value={request.tier} onChange={event => update("tier",event.target.value)}>{tiers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
             <label><span><MapPin size={17}/> Service area</span><select value={request.area} onChange={event => update("area", event.target.value)}>{areas.map(area => <option key={area}>{area}</option>)}</select></label>
             <label><span><Clock size={17}/> Duration</span><select value={request.duration} onChange={event => update("duration", Number(event.target.value))}>{durations.map(duration => <option key={duration} value={duration}>{duration} {duration === 1 ? "hour" : "hours"}</option>)}</select></label>
           </div>
-          <fieldset className="preference-field"><legend>Companion gender preference</legend><div className="preference-options">{genderPreferences.map(gender => <label className={"preference-choice "+(request.gender_preference===gender?"chosen":"")} key={gender}><input type="radio" name="hero_gender_preference" value={gender} checked={request.gender_preference===gender} onChange={() => update("gender_preference",gender as GenderPreference)}/><span>{gender}</span></label>)}</div><p>Optional. We match based on your preferences and availability.</p></fieldset>
-          <button className="btn primary wide hero-submit"><Search size={19}/> Continue to booking</button>
-          <div className="booking-foot"><ShieldCheck size={17}/><span>No upfront payment. Review your estimate before requesting.</span></div>
+          <fieldset className="preference-field"><legend>Companion preference (optional)</legend><div className="preference-options">{genderPreferences.map(gender => <label className={"preference-choice "+(request.gender_preference===gender?"chosen":"")} key={gender}><input type="radio" name="hero_gender_preference" value={gender} checked={request.gender_preference===gender} onChange={() => update("gender_preference",gender as GenderPreference)}/><span>{gender}</span></label>)}</div></fieldset>
+          <button className="btn primary wide hero-submit">Continue to booking <strong aria-live="polite">{money(quote(request.tier,request.duration) ?? 0)}</strong><ArrowRight size={17}/></button>
+          <div className="booking-foot"><ShieldCheck size={17}/><span>Service fee only · No upfront payment</span></div>
         </form>
       </section>
 
       <section className="wrap section services-section" id="services">
-        <div className="section-heading"><div><h2>The right help for your day.</h2></div><p>Three levels of support. Select a service to see your full visit estimate before sending a request.</p></div>
+        <div className="section-heading"><div><h2>Choose your support</h2></div><p>Shopping expenses and travel are separate.</p></div>
         <div className="service-grid">
           {tiers.map((tier, index) => {
             const {icon: Icon, examples, action} = services[index];

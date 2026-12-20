@@ -1,74 +1,122 @@
-import {useState} from "react"
-import {areas,tiers,money,quote,suggest} from "../lib/marketplace"
+import {useEffect,useRef,useState} from "react"
+import {ArrowUp,RotateCcw} from "lucide-react"
+import {areas,categories,durations,tiers,money,quote,suggest} from "../lib/marketplace"
+import {blank,mergeBasic,replyFor,syncDescription,type Visit} from "../lib/visitChat"
+import "./visit-chat.css"
 
-type Draft={tier:string,category:string,area:string,duration:number}
 type Props={
   signedIn:boolean
-  api:(payload:unknown)=>Promise<Draft>
-  apply:(plan:Draft,tasks:string)=>void
+  api:(payload:unknown)=>Promise<Visit>
+  apply:(plan:Visit,tasks:string)=>void
   existing:string
 }
+type Turn={text:string;reply:string;basic:boolean}
 export function VisitPlanner({signedIn,api,apply,existing}:Props){
+  const [draft,setDraft]=useState<Visit>(blank)
+  const [history,setHistory]=useState<Turn[]>([])
   const [tasks,setTasks]=useState(existing)
+  const [manual,setManual]=useState(!!existing)
   const [input,setInput]=useState("")
-  const [turns,setTurns]=useState<string[]>([])
-  const [draft,setDraft]=useState<Draft|null>(null)
-  const [pending,setPending]=useState(false)
-  const [note,setNote]=useState("")
-  const hindi=/[\u0900-\u097f]/.test(turns.join(""))
-  const ready=draft?.category && draft.tier && draft.area && draft.duration
-  const question=!draft ? "What are you planning?" :
-    !draft.category || !draft.tier ? (hindi?"आपको किस काम में मदद चाहिए?":"What would you like help buying or preparing?") :
-    !draft.area ? (hindi?"किस इलाके में?":"Which area works for you?") :
-    !draft.duration ? (hindi?"कितने घंटे चाहिए?":"How many hours do you need?") :
-    (hindi?"कुछ बदलना है?":"Anything to change?")
-  async function send(text:string,local=false){
-    if(pending || !text.trim() || turns.length>=6)return
-    const next=[...turns,text.trim()]
-    setPending(true)
-    setInput("")
-    if(!turns.length && !existing)setTasks(text.trim())
-    setTurns(next)
-    setNote("")
-    try{
-      if(signedIn && !local){
-        const reply=await api({action:"planVisit",turns:next})
-        setDraft(reply)
-        return
-      }
-    }catch(e){
-      setNote(e instanceof Error?e.message:"AI unavailable.")
-    }finally{setPending(false)}
-    const basic=suggest(next.join(" "))
-    setDraft({tier:basic.tier,category:basic.category,duration:basic.duration,area:basic.area||""})
-    setNote(n=>n+" Basic suggestion based on keywords. Check all details.")
+  const [pending,setPending]=useState("")
+  const [local,setLocal]=useState(!signedIn)
+  const [warning,setWarning]=useState("")
+  const [checked,setChecked]=useState(false)
+  const [adjusted,setAdjusted]=useState(false)
+  const log=useRef<HTMLDivElement>(null)
+  const field=useRef<HTMLTextAreaElement>(null)
+  const lock=useRef(false)
+  const ai=signedIn&&!local
+  const fee=quote(draft.tier,draft.duration)
+  const ready=!!fee && areas.includes(draft.area) && categories.includes(draft.category)
+  const review=history.length>1||adjusted||!!existing
+  const taskOK=tasks.trim().length>=10 && tasks.length<=500
+  const limited=history.length>=6
+  const chips=!history.length?(ai?["Compare laptops","शादी की खरीदारी","Plan a birthday"]:["Compare laptops","Wedding shopping","Festival supplies"]):
+    !draft.category||!draft.tier?["Compare phones","Buy groceries","Wedding shopping"]:
+    !draft.area?areas:!draft.duration?durations.map(n=>n+(n===1?" hour":" hours")):[]
+  useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[pending,history])
+  function reset(){
+    setDraft(blank);setTasks(existing);setManual(!!existing);setInput("");setHistory([])
+    setAdjusted(false);setWarning("");setChecked(false);setLocal(!signedIn)
   }
-  return <>
+  function change(next:Visit){
+    if(!manual)setTasks(t=>syncDescription(t,draft,next))
+    setDraft(next);setChecked(false);setAdjusted(true)
+  }
+  async function send(){
+    const text=input.trim()
+    if(lock.current||limited||!text)return
+    lock.current=true
+    setPending(text);setInput("");setWarning("")
+    const turns=[...history.map(t=>t.text),text]
+    let next:Visit, basic=!ai
+    try{
+      const fallback=()=>{
+        const g=suggest(text)
+        return mergeBasic(draft,{...g,area:g.area||""},text,areas)
+      }
+      if(ai){
+        try{
+          let timer:ReturnType<typeof setTimeout>|undefined
+          try{
+            next=await Promise.race([api({action:"planVisit",turns}),new Promise<never>((_,reject)=>{
+              timer=setTimeout(()=>reject(Error("Planner took too long.")),20000)
+            })])
+          }finally{clearTimeout(timer)}
+        }catch{
+          setWarning("AI unavailable. Check the basic suggestion or edit the fields below.")
+          basic=true;setLocal(true);next=fallback()
+        }
+      }else next=fallback()
+      if(!manual)setTasks(t=>history.length?syncDescription(t,draft,next):text)
+      setChecked(false);setDraft(next)
+      setHistory(h=>[...h,{text,reply:replyFor(next,/[ऀ-ॿ]/.test(turns.join(""))),basic}])
+    }finally{setPending("");lock.current=false}
+  }
+  return <div className="visit-chat">
     <h2>Plan your visit</h2>
-    <p>{signedIn?"AI planning supports English and Hindi. Messages go to Cloudflare Workers AI. Leave out personal details.":"Basic planner · Sign in for AI planning in English and Hindi."}</p>
-    {turns.length>0 && <details><summary>Conversation ({turns.length})</summary>
-      {turns.map((line,i)=><p key={i} style={{overflowWrap:"anywhere"}}>{line}</p>)}</details>}
-    <div aria-live="polite">
-      {pending?<p>Preparing your plan…</p>:<>
-        {note && <p>{note}</p>}
-        {draft && <div className="suggestion">
-          <span className="label-over">VISIT DRAFT</span>
-          <h3>{tiers.find(t=>t.id===draft.tier)?.name||"Service pending"}</h3>
-          <p>{[draft.category,draft.area,draft.duration?draft.duration+" h":"",quote(draft.tier,draft.duration)?money(quote(draft.tier,draft.duration)!):""].filter(Boolean).join(" · ")}</p>
-          {!!ready && <label>Task description<textarea rows={2} maxLength={500} value={tasks} onChange={e=>setTasks(e.target.value)}/></label>}
-          {!!ready && <button className="btn primary wide" disabled={!!input.trim()} onClick={()=>apply(draft,tasks)}>Review in booking form</button>}
-        </div>}
-      </>}
+    <p>{ai?"English, Hindi or Hinglish · Messages go to Cloudflare Workers AI. Leave out personal details.":"Basic planner · English keyword suggestions. You can edit every field."}</p>
+    <div ref={log} role="log" aria-label="Planning conversation" className="vc-log">
+      <div className="vc-bubble">What do you need help with? Include an area and duration if you know them.</div>
+      {history.map((t,i)=><div className="vc-pair" key={i}>
+        <div className="vc-bubble vc-you">{t.text}</div>
+        <div className="vc-bubble"><small>{t.basic?"Basic planner":"Alongside"}</small>{t.reply}</div>
+      </div>)}
+      {pending&&<><div className="vc-bubble vc-you">{pending}</div>
+        <div className="vc-bubble vc-wait">Preparing your draft <i/><i/><i/></div></>}
     </div>
-    {!pending && turns.length<6 && <form onSubmit={e=>{e.preventDefault();void send(input)}}>
-      <label>{question}<textarea autoFocus rows={2} maxLength={500} value={input} onChange={e=>setInput(e.target.value)} placeholder="Help me compare laptops in Noida for two hours"/></label>
-      <div className="chip-grid">{(draft && !draft.area?areas:draft && !draft.duration?["1 hour","2 hours","4 hours","6 hours","8 hours"]:!draft?["Compare laptops","शादी की खरीदारी"]:[]).map(x=>
-        <button type="button" key={x} className="chip" onClick={()=>setInput(x)}>{x}</button>)}</div>
-      <button className="btn primary wide" disabled={!input.trim()}>{signedIn?"Send to AI":"Suggest a plan"}</button>
-      {signedIn && <button type="button" className="text-btn" disabled={!input.trim()} onClick={()=>void send(input,true)}>Use basic planner</button>}
+    {warning&&<p role="status">{warning}</p>}
+    {!limited&&<form onSubmit={e=>{e.preventDefault();void send()}}>
+      {!pending&&!input.trim()&&chips.length>0&&<div className="chip-grid">{chips.map(x=>
+        <button key={x} type="button" className="chip" onClick={()=>{setInput(x);field.current?.focus()}}>{x}</button>)}</div>}
+      <div className="vc-input">
+        <textarea autoFocus ref={field} rows={2} maxLength={500} aria-label="Message" value={input} disabled={!!pending}
+          placeholder={history.length?"Tell me what to change…":"Compare laptops in Noida for two hours…"}
+          onChange={e=>setInput(e.target.value)}
+          onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
+        <button type="submit" className="btn primary" aria-label={ai?"Send to AI":"Send to basic planner"} disabled={!input.trim()||!!pending}><ArrowUp size={19}/></button>
+      </div>
     </form>}
-    {turns.length>=6 && <p>Conversation limit reached. Review a complete draft or start over.</p>}
-    {!pending && !!turns.length && <button className="text-btn" onClick={()=>{setDraft(null);setTurns([]);setNote("");setInput("")}}>Start over</button>}
-    <p>Review the details and choose a time before sending any request.</p>
-  </>
+    <div className="vc-tools">
+      {signedIn&&!history.length?<button className="text-btn" disabled={!!pending} onClick={()=>setLocal(!local)}>{ai?"Use basic planner":"Use AI planner"}</button>:
+      <small>{limited?"Message limit reached · Edit below":(ai?"AI":"Basic")+" · "+history.length+"/6"}</small>}
+      {!!history.length&&<button disabled={!!pending} className="text-btn" onClick={reset}><RotateCcw size={13}/> Start over</button>}
+    </div>
+    {!!history.length&&!pending&&<section className="vc-card" aria-label="Editable visit draft">
+      <div className="vc-price"><h3>Visit draft</h3><strong aria-live="polite">{fee?money(fee):"Fee pending"}</strong></div>
+      <p>Service fee only. Travel and purchases are separate.</p>
+      <div className="vc-grid">
+        <label>Support<select value={draft.tier} onChange={e=>change({...draft,tier:e.target.value})}><option value="">Choose support</option>{tiers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label>Occasion<select value={draft.category} onChange={e=>change({...draft,category:e.target.value})}><option value="">Choose occasion</option>{categories.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Area<select value={draft.area} onChange={e=>change({...draft,area:e.target.value})}><option value="">Choose area</option>{areas.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Duration<select value={draft.duration} onChange={e=>change({...draft,duration:Number(e.target.value)})}><option value={0}>Choose hours</option>{durations.map(n=><option key={n} value={n}>{n} {n===1?"hour":"hours"}</option>)}</select></label>
+      </div>
+      <label>Task description<textarea rows={2} maxLength={500} value={tasks} onChange={e=>{setTasks(e.target.value);setManual(true);setChecked(false)}}/></label>
+      {!taskOK&&<p>Describe the task in 10–500 characters.</p>}
+      {review&&<label className="vc-check"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>I checked the description against the latest visit details.</label>}
+      {adjusted&&ai&&<p>Further AI replies use the conversation and may replace dropdown selections.</p>}
+      {!!input.trim()&&<p>Send or clear your message before reviewing.</p>}
+      <button className="btn primary wide" disabled={!ready||!taskOK||!!input.trim()||(review&&!checked)} onClick={()=>apply(draft,tasks.trim())}>Review in booking form</button>
+    </section>}
+  </div>
 }

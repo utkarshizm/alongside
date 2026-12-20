@@ -1,0 +1,45 @@
+.overlay .modal:has(.visit-chat){max-width:620px;overscroll-behavior:contain}
+.modal:has(.visit-chat) .modal-head{margin:0 0 -43px;align-items:center}
+.visit-chat h2{padding:4px 46px 6px 56px;line-height:1.25;font-size:24px}
+.visit-chat p,.visit-chat small{color:var(--muted);font-size:13px;line-height:1.5}
+.visit-chat>p{margin:12px 0}
+.vc-log{max-height:clamp(135px,24dvh,270px);overflow:auto;overscroll-behavior:contain;padding:5px 6px 5px 0;scrollbar-width:thin}
+.vc-log,.vc-pair{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.vc-bubble{max-width:88%;justify-self:start;background:var(--paper);border:1px solid var(--border);border-radius:17px 17px 17px 5px;padding:11px 15px;font-size:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.vc-bubble small{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:3px}
+.vc-you{background:linear-gradient(115deg,#325bf0,#2741bf);color:white;border:0;justify-self:end;border-radius:17px 17px 5px 17px}
+.vc-wait i{display:inline-block;height:5px;width:5px;border-radius:50%;margin-left:3px;background:var(--accent)}
+.visit-chat .chip-grid{margin:10px 0}
+.visit-chat .chip{border-radius:30px;font-size:13px;padding:8px 12px}
+.visit-chat .chip:hover{color:var(--accent-dark);border-color:var(--accent-edge)}
+.vc-input{display:flex;align-items:center;gap:8px;background:var(--control);padding:7px 9px;border:1px solid var(--border);border-radius:21px;margin-top:10px}
+.vc-input:focus-within{box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--focus)}
+.vc-input textarea,.vc-input textarea:focus{flex:1;background:transparent;resize:none;box-shadow:none;border:0;padding:5px 7px;line-height:1.35;min-width:0;min-height:0}
+.vc-input button.btn{padding:0;border-radius:50%;width:42px;height:42px;min-height:42px}
+.vc-tools,.vc-price{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vc-tools{min-height:38px}
+.vc-tools .text-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.vc-card{background:var(--glass);padding:18px;border-radius:20px;border:1px solid var(--border)}
+.vc-price h3{font-size:18px;margin:0}
+.vc-price strong{font-size:22px;color:var(--accent-dark);letter-spacing:-.04em}
+.vc-card p{margin:3px 0 12px}
+.vc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.vc-card label{font-size:13px;gap:4px;margin-bottom:12px}
+.vc-card select,.vc-card textarea{min-width:0;font-size:16px;border-radius:12px}
+.vc-card label.vc-check{display:flex;align-items:flex-start;flex-direction:row;gap:8px;font-weight:500}
+.vc-card .btn.wide{margin-top:4px}
+@media(max-width:540px){
+ .overlay:has(.visit-chat){padding:8px;align-items:flex-end}
+ .overlay .modal:has(.visit-chat){padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:95dvh}
+ .visit-chat h2{font-size:20px;padding-top:7px}
+ .vc-card{padding:13px}.vc-grid{grid-template-columns:1fr}
+ .vc-bubble{font-size:14px}.vc-price strong{font-size:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=reduced]) .vc-wait i{animation:vcPulse .9s ease-in-out infinite alternate}
+ html:not([data-motion=reduced]) .vc-wait i:nth-child(2){animation-delay:.18s}
+ html:not([data-motion=reduced]) .vc-wait i:nth-child(3){animation-delay:.36s}
+ html:not([data-motion=reduced]) :is(.vc-pair,.vc-card){animation:vcArrive .28s ease-out both}
+}
+@keyframes vcPulse{from{opacity:.35}to{transform:translateY(-4px)}}
+@keyframes vcArrive{from{opacity:0;transform:translateY(5px)}}
