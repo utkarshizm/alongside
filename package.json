@@ -11,7 +11,7 @@
     "build": "vite build",
     "start": "wrangler dev --local --ip 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/operations.mjs && node tests/visit-chat.mjs && node tests/planner.mjs && node tests/matching.mjs && node tests/auth-smoke.mjs && node tests/api-smoke.mjs",
+    "test": "node tests/demo.mjs && node tests/operations.mjs && node tests/visit-chat.mjs && node tests/planner.mjs && node tests/matching.mjs && node tests/auth-smoke.mjs && node tests/api-smoke.mjs",
     "db:local": "wrangler d1 migrations apply alongside --local",
     "db:remote": "wrangler d1 migrations apply alongside --remote",
     "deploy": "npm run build && wrangler deploy"

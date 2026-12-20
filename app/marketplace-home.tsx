@@ -41,6 +41,7 @@ export function MarketplaceHome({signedIn, request, update, onBook, onPlanner, o
             <button className="btn primary large" onClick={onPlanner}><Sparkles size={18}/> {signedIn?"Plan with AI":"Help me plan"}</button>
             <button className="btn secondary large" onClick={() => onBook()}>Find a companion <ArrowRight size={16}/></button>
           </div>
+          <div style={{marginBottom:20}}><a href="/?demo=1" className="text-btn" style={{display:"inline-flex",alignItems:"center",gap:6}}>Explore demo <ArrowRight size={16}/></a> <small style={{color:"var(--muted)"}}> · No sign-in needed</small></div>
           <div className="hero-proof">
             <span><CheckCircle2 size={17}/> Transparent estimates</span>
             <span><ShieldCheck size={18}/> Human-led matching</span>
