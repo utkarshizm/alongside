@@ -15,6 +15,16 @@ async function call(who,payload,expected){
  const headers={"Content-Type":"application/json"};if(who){const token=await signToken("session",{id:idFor(who),email:who+"@example.test",name:who},globalThis.__alongsideTestEnv.SESSION_SECRET,3600);headers.cookie="alongside_session="+token}
  const r=new Request("https://local.test/api/marketplace",{method:payload?"POST":"GET",headers,...(payload?{body:JSON.stringify(payload)}:{})});const res=await (payload?POST(r):GET(r)),data=await res.json();assert.equal(res.status,expected,JSON.stringify(data));console.log(payload?.action||"GET",res.status);return data
 }
+const planning={action:"planVisit",turns:["Compare laptops in Noida for two hours"]};
+await call(null,planning,401);
+await call("planner",{...planning,turns:[]},400);
+await call("planner",planning,503);
+globalThis.__alongsideTestEnv.AI={run:async()=>({response:{tier:"expert",category:"Electronics & appliances",area:"Noida",hours:"2",consent:true}})};
+const proposal=await call("planner",planning,200);
+assert.deepEqual(proposal,{tier:"expert",category:"Electronics & appliances",area:"Noida",duration:2});
+sqlite.prepare("UPDATE alongside_ai_usage SET uses=12 WHERE owner=?").run("planner:"+idFor("planner"));
+await call("planner",planning,429);
+delete globalThis.__alongsideTestEnv.AI;
 await call(null,null,200);
 await call(null,{action:"request"},401);
 // Public clients cannot forge the old hosted identity headers or submit cross-origin.
