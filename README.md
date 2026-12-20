@@ -1,122 +1,186 @@
-# NYC Taxi ETL at Scale — Bronze/Silver/Gold + Databricks Workflows Orchestration
+# Alongside
 
-Scale-up of the Titanic ETL project: same medallion architecture
-(Bronze → Silver → Gold on Databricks + Delta Lake), same run → validate →
-alert orchestration pattern — but against NYC TLC yellow taxi trip data,
-roughly **3.5 million rows per month** instead of 891 rows total, and
-orchestrated with **Databricks Workflows** (Jobs) rather than a separate
-Azure Data Factory instance.
+**A bilingual Delhi NCR marketplace for booking local help with shopping, errands and special occasions.**
 
-## Why this is a genuinely different exercise, not just a bigger CSV
+[**Explore the interactive demo**](https://alongside.utkarshizm.workers.dev/?demo=1) · [Live marketplace](https://alongside.utkarshizm.workers.dev/) · [Evaluation](#evaluation) · [Run locally](#run-locally)
 
-| Concern | Titanic (891 rows) | NYC Taxi (~3.5M rows/month) |
-|---|---|---|
-| Median computation | Exact median via groupBy+join is fine at this size | Exact median needs a full sort per group — switched to `percentile_approx` (t-digest), which trades a small accuracy tolerance for a huge cost reduction at scale |
-| Data quality | Missing `Age`/`Fare`/`Embarked` | Negative fares, zero-distance trips with nonzero fare, dropoff-before-pickup timestamps, passenger_count outliers, and one **$863,372.12 fare for a 1.6-mile trip** — found and fixed with an explicit `fare_amount < 500` ceiling filter |
-| Ingestion | One static CSV | A new file published monthly by NYC TLC — the pipeline is parameterized by year/month, not hardcoded |
-| Orchestration | Manual "Run All" | A scheduled Databricks Job with a dependent validation task and failure email alert |
+> “Compare laptops for programming and long battery life.”
 
-## Architecture (as actually deployed)
+Three companions cover the right area and service. The most experienced specializes in phones. Another has three years of experience comparing laptops. Who should appear first?
 
+Alongside uses eligibility rules to build a shortlist, then compares the task with each shortlisted profile using BGE-M3 embeddings. On [18 synthetic English and Hindi requests](#companion-ranking), the hybrid ranker placed the labeled specialist first **18 times**, up from **6** with rules alone.
+
+The live service is a team-operated pilot. A coordinator offers the request to a companion, and the customer confirms after the companion accepts.
+
+## Try it without signing in
+
+1. Open [Matching](https://alongside.utkarshizm.workers.dev/?demo=1) and select **Laptop**. Compare Isha Kapoor, the rules-based choice, with Aarav Mehta, the laptop specialist selected by the hybrid ranker.
+2. Switch to **हिन्दी** and select four hours. The service estimate changes to ₹1,499.
+3. Choose **Simulate request**, open **Visit progress** in **Visits** to inspect the current step, then choose **View analytics**. The 30-day total moves from 51 to 52. Cancel the sample in **Visits** to see the cancellation count change.
+4. Select **Reset demo** to restore the original data.
+
+The [guest demo](app/GuestDemo.tsx) runs in the browser with 12 fictional profiles and 163 sample visits. Matching replays recorded first choices from a nine-profile benchmark. It makes no live model calls, sends no messages and creates no production bookings.
+
+## How the marketplace works
+
+| Area | Implementation |
+| --- | --- |
+| Conversational planning | [Visit planner](app/VisitPlanner.tsx) collects up to six messages and displays editable visit details. Guests can use English keyword suggestions. Signed-in customers can request AI assistance in English, Hindi or Hinglish. |
+| Matching | [BGE-M3 reranker](lib/matching.ts) compares the task with profiles. **Why this match?** shows eligibility reasons and the components of the score for reranked candidates. |
+| Pricing | [Service catalogue](lib/marketplace.ts) calculates a package estimate and effective hourly rate. Shopping and travel costs are separate. The pilot collects no online payments. |
+| Booking | [Marketplace API](app/api/marketplace/route.ts) checks permissions and overlapping visits. Customers and companions can message each other after confirmation. Reviews follow completion. |
+| Operations | [Admin reports](app/OperationsReport.tsx) cover 7, 30 or 90 days of requests, status, demand, ratings and estimated service value. Current-hour AI counters include failed attempts that consumed quota. |
+| Customer interface | Switch between [English and Hindi](lib/locale.ts), select one of six areas on a [schematic map](app/VisitUI.tsx) and track a request through its current stage. Guest demo and reporting screens remain primarily in English. |
+| Appearance and loading | [Settings](app/appearance.tsx) offer light, dark and system themes. Supporting browsers animate the change unless reduced motion is enabled. Loading placeholders cover profiles, requests and analytics. |
+
+## Architecture
+
+React and TypeScript power the interface. Vite builds the client, a Cloudflare Worker serves the API, and D1 stores marketplace records. [Drizzle migrations](drizzle/) version the schema.
+
+```mermaid
+flowchart TD
+    Entry["React and Vite"] --> Guest["Guest demo"]
+    Guest --> Samples["In-memory samples and recorded rankings"]
+    Entry --> App["Marketplace"]
+    App --> Worker["Cloudflare Worker"]
+    Worker --> OAuth["GitHub OAuth and signed sessions"]
+    Worker --> API["Marketplace API"]
+    API --> DB[("Cloudflare D1")]
+    API --> Planner["Llama 3.3 70B"]
+    API --> Ranker["BGE-M3 embeddings"]
 ```
-Databricks Job: NYC_Taxi_Medallion_Pipeline
-  Schedule: monthly, 5th of the month @ 00:00 UTC
-        |
-        v
-Task: Run_ETL_Notebook  (databricks_nyc_taxi_etl.py)
-   Bronze: raw trip data -> bronze_yellow_taxi_trips (Delta, partitioned by pickup_date)
-   Silver: quality-filtered + derived columns -> silver_yellow_taxi_trips
-   Gold:   gold_revenue_by_zone_hour, gold_trip_duration_by_dow (approx percentiles)
-        |
-        v  (runs after Run_ETL_Notebook succeeds)
-Task: Validate_Gold_Tables  (validate_nyc_taxi_gold.py)
-   checks trip volume, revenue sanity, day-of-week completeness,
-   percentile ordering (p95 >= median)
-        |
-        v  (on any task failure)
-Job notification -> email alert
+
+The [Worker](worker/index.ts) serves the React build and routes authentication and marketplace requests. [OAuth](worker/oauth.ts) uses state and PKCE. The server checks [signed sessions](lib/session.ts) and administrator access. Production and demo data follow separate paths.
+
+### From a message to a draft
+
+The [planner](lib/planner.ts) asks Llama 3.3 70B for service tier, category, area and duration, then checks the response against the catalogue. Explicit intent guides tier selection. Comparing products calls for a shopping expert, while coordinating multiple vendors calls for a preparation pro. The model cannot set prices or submit a booking.
+
+For example, “Compare laptops in Noida for two hours” produces a ₹799 expert estimate. “Actually make it four hours in South Delhi” changes it to ₹1,499. The [chat helper](lib/visitChat.ts) updates common location and duration phrases. Customers review changes because ambiguous wording and manually edited descriptions can remain out of sync.
+
+### From eligible profiles to ranked results
+
+```mermaid
+flowchart TD
+    R["Request"] --> F["Approval, availability and schedule checks"]
+    F --> E["Area, service, language and optional preference filters"]
+    E --> S["Rule score and shortlist"]
+    S --> A["First 12 eligible profiles"]
+    S --> B["Remaining profiles in standard order"]
+    A --> C["BGE-M3 task similarity"]
+    C --> D["Hybrid order and score breakdown"]
+    D --> U["Customer reviews options"]
+    B --> U
 ```
 
-## Files
+When a signed-in customer selects **Rank with AI**, the server checks scheduling conflicts. If at least two candidates qualify, the top 12 by rule score are eligible for semantic comparison. Each profile’s category list and biography are embedded alongside the request.
 
-| File | Purpose |
-|---|---|
-| `pyspark_etl_nyc_taxi.py` | Standalone version — downloads a given month's parquet and runs locally. Verified deterministic across 3 consecutive runs (2,814,351 Silver rows, identical Gold output every time). |
-| `databricks_nyc_taxi_etl.py` | Databricks notebook version, parameterized by `year`/`month` widgets. Deployed as the `Run_ETL_Notebook` task. |
-| `validate_nyc_taxi_gold.py` | Data-quality gate notebook. Deployed as the `Validate_Gold_Tables` task, set to run only after `Run_ETL_Notebook` succeeds. |
+```text
+profile points = 0.4 × rule score
+task points    = 60 × clamp(cosine similarity, 0, 1)
+ranking score  = profile points + task points
+```
 
-> Note: this project originally scoped Azure Data Factory for orchestration
-> (see `pipeline_NYCTaxiETL.json` / `trigger_MonthlySchedule.json` in this
-> folder for that design). It was ultimately deployed using **Databricks
-> Workflows** instead — simpler to set up since it doesn't require a
-> separate ADF resource, Key Vault, or linked services, while still
-> providing the same run → validate → alert → schedule pattern. The ADF
-> JSON files are kept here as a documented alternative design, not as what
-> was actually deployed.
+The explanation reuses the score components without a second inference call. Points determine ordering. They do not express the probability of a successful visit. If inference fails, the interface can show standard matches and indicate that timing still needs verification.
 
-## Setup steps (Databricks Workflows)
+### Failure handling
 
-1. **Import both notebooks** into your Databricks workspace:
-   - `databricks_nyc_taxi_etl.py`
-   - `validate_nyc_taxi_gold.py`
+The [API](app/api/marketplace/route.ts) tracks hourly usage in D1 for each signed-in user. It allows up to 12 planner attempts and 10 semantic ranking attempts per hour. With fewer than two eligible profiles, the API skips ranking inference. Ranking times out after eight seconds. Customers can continue with the standard order or use the basic planner when AI is unavailable.
 
-2. **Create a Job** (Workflows → Create Job):
-   - Task 1: `Run_ETL_Notebook` → runs `databricks_nyc_taxi_etl`, with
-     `year`/`month` parameters set (e.g. `2025`/`01`)
-   - Task 2: `Validate_Gold_Tables` → runs `validate_nyc_taxi_gold`, with
-     `expected_min_rows` set to `1000000`, dependent on Task 1 succeeding
+## Evaluation
 
-3. **Add a schedule**: Job → Schedule tab → monthly, on a day after the TLC
-   typically publishes the prior-prior month's data (this project uses the
-   5th of the month).
+Both evaluations used synthetic data and live Cloudflare Workers AI inference through a local Worker. They measure separate tasks.
 
-4. **Add a failure notification**: Job → Notifications tab → "On failure" →
-   your email.
+### Companion ranking
 
-5. **Verify**: Catalog → `workspace.default` should show
-   `bronze_yellow_taxi_trips`, `silver_yellow_taxi_trips`,
-   `gold_revenue_by_zone_hour`, and `gold_trip_duration_by_dow` as Delta
-   tables after a successful run.
+| Metric | Rules | Hybrid |
+| --- | ---: | ---: |
+| Correct first choice | 6/18 | **18/18** |
+| Mean reciprocal rank | 0.6111 | 1.0000 |
+| NDCG@3 | 0.7103 | 1.0000 |
+| Recall@3 | 1.0000 | 1.0000 |
+| Precision@3 | 0.3333 | 0.3333 |
 
-## Auto-date resolution (fixed)
+The [18 requests](evaluation/cases.mjs) pair English and Hindi queries for nine profiles across three categories. Both methods already placed the target in the top three every time. Semantic ranking improved the first choice in 12 cases. With one relevant profile per query, precision at three could reach only one third.
 
-`databricks_nyc_taxi_etl.py` now defaults `year`/`month` to "2 months
-before today" automatically when no explicit value is passed in — so the
-monthly schedule processes a new month each time it runs, with no manual
-parameter updates needed. To backfill a specific month instead, just pass
-`year`/`month` explicitly when triggering a manual run in the Databricks
-Job UI, and the explicit values override the computed default.
+Local round-trip latency was **1.082 s p50** and **3.872 s p95**. With 18 observations, the nearest-rank p95 is the slowest request. [Benchmark design and limitations](evaluation/README.md)
 
-## Design decisions worth calling out (for a resume bullet or interview)
+### Booking extraction
 
-- **`percentile_approx` instead of exact percentiles** — at 3M+ rows per
-  group boundary, an exact median requires a full sort; `percentile_approx`
-  uses a t-digest sketch to get a statistically negligible error at a
-  fraction of the shuffle cost. This is the single biggest change forced by
-  scale, not just "more rows."
-- **Found and fixed a real data quality bug**: an $863,372.12 fare for a
-  1.6-mile trip was skewing an entire zone/hour revenue bucket by
-  ~5x. Verified it was a genuine erroneous record (not a legitimate
-  airport fare) by inspecting the raw rows directly, then added an
-  explicit `fare_amount < 500` ceiling filter — rather than relying on
-  it being caught incidentally by the other filters.
-- **Verified determinism**: ran the standalone pipeline 3 times against
-  the same cached input and confirmed byte-identical Silver row counts and
-  Gold output each time — a real production concern is if it also matters
-  where the working directory lives (this project found and fixed an
-  iCloud Drive sync issue that was silently corrupting the local cached
-  file between runs).
-- **Task dependency over folding validation into the ETL notebook** —
-  keeps "did it run" (Task 1) separate from "was the output correct"
-  (Task 2), so the Job's run history shows exactly which one failed.
+| Exact matches | Initial run | After prompt and rule changes |
+| --- | ---: | ---: |
+| Service tier | 1/12 | 12/12 |
+| Category | 11/12 | 12/12 |
+| Service area | 12/12 | 12/12 |
+| Duration | 12/12 | 12/12 |
+| All four fields together | **0/12** | **12/12** |
 
-## Next steps to extend further
+The [initial run](https://github.com/utkarshizm/alongside/blob/74ffdb4/planner-eval/results-1797752639574.json) assigned Helping hand to every scenario, including an unrelated question. The only request that needed that tier had a category error. This explained the zero exact matches despite correct locations and durations.
 
-- Switch Bronze ingestion to an Auto Loader-style incremental pattern
-  instead of re-downloading the full monthly file each run
-- Add a `gold_revenue_by_borough_day` table joining `PULocationID` against
-  the public NYC taxi zone lookup table, to make Gold outputs human-readable
-  instead of raw location IDs
-- Revisit the Azure Data Factory design (`pipeline_NYCTaxiETL.json`) as a
-  follow-up if targeting roles that specifically want ADF experience
+The [follow-up run](https://github.com/utkarshizm/alongside/blob/74ffdb4/planner-eval/results-1797752849949.json) used a revised prompt and explicit service-selection rules. The [12 cases](planner-eval/cases.mjs) cover English, Hindi, Hinglish, corrections and missing or unsupported details.
 
+These same examples guided development and regression testing. The results do not establish accuracy on unseen requests, production latency or real customer outcomes. A larger held-out set should include ambiguous requests, conflicting preferences and task changes.
+
+## Booking lifecycle
+
+The [timeline](app/VisitUI.tsx) shows the current step and explains what happens next. Clicking a step previews its description. Only permitted actions in the marketplace API can change a real request.
+
+```mermaid
+flowchart TD
+    R[Requested] -->|Coordinator sends offer| O[Offered]
+    O -->|Companion declines| R
+    O -->|Companion accepts| A[Awaiting confirmation]
+    A -->|Customer confirms| C[Confirmed]
+    C -->|Companion checks in| I[In progress]
+    I -->|Companion finishes| D[Completed]
+```
+
+Customers can cancel before check-in. A coordinator can decline a pending request. The timeline shows cancelled and declined requests as closed.
+
+## Run locally
+
+Use Node.js 24 and npm.
+
+```bash
+git clone https://github.com/utkarshizm/alongside.git
+cd alongside
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm run db:local
+npm start
+```
+
+Open the [local guest demo](http://127.0.0.1:8787/?demo=1) or [local marketplace](http://127.0.0.1:8787/). A fresh local database starts empty. Guest demo data stays separate.
+
+<details>
+<summary>Configure local sign-in and AI</summary>
+
+Register a separate GitHub OAuth application with callback `http://127.0.0.1:8787/auth/callback`. Copy [.dev.vars.example](.dev.vars.example) to `.dev.vars` and set the local client ID, client secret and verified administrator email. Generate a local session secret with `openssl rand -hex 32`. Keep secrets out of Git and restart Wrangler.
+
+The production Worker uses `DB`, `ASSETS` and `AI` bindings. Local-only development may lack AI access. Remote inference can consume Cloudflare quota. Basic masking removes common contact patterns before inference. Avoid sensitive information in requests and bios.
+
+</details>
+
+### Reproduce the checks
+
+The [test suite](tests/) covers translations, form values, booking timelines, themes, authentication, API authorization, booking transitions, matching, chat corrections, reporting and demo isolation. The following offline commands use mocked outputs or stored responses.
+
+```bash
+node evaluation/run.mjs
+node planner-eval/run.mjs
+node planner-eval/replay.mjs planner-eval/results-1797752639574.json
+```
+
+For fresh inference, authenticate Wrangler. Both live runs consume Workers AI usage and may incur charges. The ranking runner overwrites `evaluation/results.json` after a successful run. Preserve any previous report first. The planner runner writes a new timestamped report.
+
+```bash
+npx wrangler login
+node evaluation/run.mjs --live
+node planner-eval/run.mjs --live
+```
+
+### Release
+
+[GitHub Actions](.github/workflows/ci.yml) runs type checks, tests and a production build on pushes and pull requests. For a release, manually run [Deploy Alongside](.github/workflows/deploy.yml) on `main` to apply D1 migrations and publish the Worker. See [deployment instructions](DEPLOYMENT.md).
