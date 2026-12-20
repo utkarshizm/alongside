@@ -1,84 +1,122 @@
-# Alongside
+# NYC Taxi ETL at Scale — Bronze/Silver/Gold + Databricks Workflows Orchestration
 
-**A full-stack marketplace for local shopping, errands and in-person assistance in Delhi NCR.**
+Scale-up of the Titanic ETL project: same medallion architecture
+(Bronze → Silver → Gold on Databricks + Delta Lake), same run → validate →
+alert orchestration pattern — but against NYC TLC yellow taxi trip data,
+roughly **3.5 million rows per month** instead of 891 rows total, and
+orchestrated with **Databricks Workflows** (Jobs) rather than a separate
+Azure Data Factory instance.
 
-Alongside connects customers seeking help with screened independent companions through a concierge-led booking workflow. This portable edition retains the original marketplace design and functionality while replacing platform-managed authentication with independent GitHub OAuth.
+## Why this is a genuinely different exercise, not just a bigger CSV
 
-## What it does
+| Concern | Titanic (891 rows) | NYC Taxi (~3.5M rows/month) |
+|---|---|---|
+| Median computation | Exact median via groupBy+join is fine at this size | Exact median needs a full sort per group — switched to `percentile_approx` (t-digest), which trades a small accuracy tolerance for a huge cost reduction at scale |
+| Data quality | Missing `Age`/`Fare`/`Embarked` | Negative fares, zero-distance trips with nonzero fare, dropoff-before-pickup timestamps, passenger_count outliers, and one **$863,372.12 fare for a 1.6-mile trip** — found and fixed with an explicit `fare_amount < 500` ceiling filter |
+| Ingestion | One static CSV | A new file published monthly by NYC TLC — the pipeline is parameterized by year/month, not hardcoded |
+| Orchestration | Manual "Run All" | A scheduled Databricks Job with a dependent validation task and failure email alert |
 
-- Customers can select a service, duration, location, language and optional male/female/no-preference companion filter.
-- Transparent fixed-package estimates and rules-based companion scoring.
-- Companion applications, manual screening/approval, profile preferences and availability.
-- Request dispatch → companion acceptance → customer confirmation → check-in → completion.
-- Private booking conversations, completion-only reviews and support tickets.
-- Administrator dashboard with request management, provider screening and operational summaries.
-- Persistent light, dark and system appearance, accessible controls and reduced-motion preference.
+## Architecture (as actually deployed)
 
-## Architecture
-
-| Layer | Technology |
-| --- | --- |
-| Front end | React, TypeScript, Vite, CSS |
-| API | Cloudflare Worker, TypeScript |
-| Database | Cloudflare D1 (SQLite), Drizzle schema and SQL migrations |
-| Identity | GitHub OAuth, verified primary email, signed HTTP-only cookies |
-| Delivery | GitHub Actions CI and manual Cloudflare deployment |
-
-```text
-Browser → Cloudflare Worker
-          ├─ Static React build (dist/client)
-          ├─ /auth/* → GitHub OAuth + signed sessions
-          └─ /api/marketplace → D1 → booking/companion/support records
+```
+Databricks Job: NYC_Taxi_Medallion_Pipeline
+  Schedule: monthly, 5th of the month @ 00:00 UTC
+        |
+        v
+Task: Run_ETL_Notebook  (databricks_nyc_taxi_etl.py)
+   Bronze: raw trip data -> bronze_yellow_taxi_trips (Delta, partitioned by pickup_date)
+   Silver: quality-filtered + derived columns -> silver_yellow_taxi_trips
+   Gold:   gold_revenue_by_zone_hour, gold_trip_duration_by_dow (approx percentiles)
+        |
+        v  (runs after Run_ETL_Notebook succeeds)
+Task: Validate_Gold_Tables  (validate_nyc_taxi_gold.py)
+   checks trip volume, revenue sanity, day-of-week completeness,
+   percentile ordering (p95 >= median)
+        |
+        v  (on any task failure)
+Job notification -> email alert
 ```
 
-## Repository map
+## Files
 
-```text
-app/
-  main.tsx                       React bootstrap
-  page.tsx                       Product workflow and operations console
-  marketplace-home.tsx          Public discovery and booking entry
-  appearance.tsx                Appearance settings
-  globals.css                   Design system and animations
-  api/marketplace/route.ts       Marketplace API and authorizations
-worker/
-  index.ts                      HTTP router and assets
-  oauth.ts                      GitHub OAuth with state and PKCE
-lib/
-  marketplace.ts                Pricing, validation and matching
-  session.ts                    HMAC session validation
-db/schema.ts                     Drizzle data definitions
-drizzle/                         Four ordered database migrations
-tests/                           OAuth and API lifecycle smoke tests
-.github/workflows/               CI and deployment workflows
-wrangler.jsonc                   Cloudflare Worker + D1 binding
-```
+| File | Purpose |
+|---|---|
+| `pyspark_etl_nyc_taxi.py` | Standalone version — downloads a given month's parquet and runs locally. Verified deterministic across 3 consecutive runs (2,814,351 Silver rows, identical Gold output every time). |
+| `databricks_nyc_taxi_etl.py` | Databricks notebook version, parameterized by `year`/`month` widgets. Deployed as the `Run_ETL_Notebook` task. |
+| `validate_nyc_taxi_gold.py` | Data-quality gate notebook. Deployed as the `Validate_Gold_Tables` task, set to run only after `Run_ETL_Notebook` succeeds. |
 
-## Get started locally
+> Note: this project originally scoped Azure Data Factory for orchestration
+> (see `pipeline_NYCTaxiETL.json` / `trigger_MonthlySchedule.json` in this
+> folder for that design). It was ultimately deployed using **Databricks
+> Workflows** instead — simpler to set up since it doesn't require a
+> separate ADF resource, Key Vault, or linked services, while still
+> providing the same run → validate → alert → schedule pattern. The ADF
+> JSON files are kept here as a documented alternative design, not as what
+> was actually deployed.
 
-You need Node.js 24 and npm. From this folder:
+## Setup steps (Databricks Workflows)
 
-```bash
-npm ci
-npm run typecheck
-npm test
-npm run build
-npm run db:local
-npm start
-```
+1. **Import both notebooks** into your Databricks workspace:
+   - `databricks_nyc_taxi_etl.py`
+   - `validate_nyc_taxi_gold.py`
 
-Open **http://127.0.0.1:8787**. The local database begins empty: there are no seeded fake providers. You can explore the public interface without configuring authentication.
+2. **Create a Job** (Workflows → Create Job):
+   - Task 1: `Run_ETL_Notebook` → runs `databricks_nyc_taxi_etl`, with
+     `year`/`month` parameters set (e.g. `2025`/`01`)
+   - Task 2: `Validate_Gold_Tables` → runs `validate_nyc_taxi_gold`, with
+     `expected_min_rows` set to `1000000`, dependent on Task 1 succeeding
 
-For local sign-in, register a separate GitHub OAuth app with callback `http://127.0.0.1:8787/auth/callback`. Copy `.dev.vars.example` to `.dev.vars`, set the ID, secret, your verified email and a randomly generated session secret (`openssl rand -hex 32`), then restart Wrangler. Never commit `.dev.vars`. Rebuild and restart when changing source.
+3. **Add a schedule**: Job → Schedule tab → monthly, on a day after the TLC
+   typically publishes the prior-prior month's data (this project uses the
+   5th of the month).
 
-## Deploy
+4. **Add a failure notification**: Job → Notifications tab → "On failure" →
+   your email.
 
-See **[DEPLOYMENT.md](DEPLOYMENT.md)** for complete instructions for GitHub, Cloudflare and OAuth. GitHub stores source; Cloudflare hosts the API, frontend and durable database. GitHub Pages cannot run this server.
+5. **Verify**: Catalog → `workspace.default` should show
+   `bronze_yellow_taxi_trips`, `silver_yellow_taxi_trips`,
+   `gold_revenue_by_zone_hour`, and `gold_trip_duration_by_dow` as Delta
+   tables after a successful run.
 
-## Verification
+## Auto-date resolution (fixed)
 
-`npm test` runs isolated, in-memory database and mocked external OAuth checks. Tests cover invalid sessions, expiry, tampering, redirects, authorization, spoofed identity headers, mismatched gender, request overlap, dispatch, lifecycle, messages, reviews and support. A real OAuth login requires your own OAuth client and hosting configuration.
+`databricks_nyc_taxi_etl.py` now defaults `year`/`month` to "2 months
+before today" automatically when no explicit value is passed in — so the
+monthly schedule processes a new month each time it runs, with no manual
+parameter updates needed. To backfill a specific month instead, just pass
+`year`/`month` explicitly when triggering a manual run in the Databricks
+Job UI, and the explicit values override the computed default.
 
-## Current boundaries
+## Design decisions worth calling out (for a resume bullet or interview)
 
-This is an operational marketplace **pilot**, not a fully commercial service. The matching and planning helper use deterministic rules, not an LLM or trained ML model. Estimates are not payments. Real deployment starts with an empty D1 database and new GitHub identities; existing hosted user data is intentionally not exported. Approve genuine providers only after screening. Before commercial launch, establish payment/refund handling, incident-response and support procedures, privacy/legal review, abuse controls, monitoring, broader consumer authentication and provider onboarding. Do not claim actual sales, customers or ML metrics without evidence.
+- **`percentile_approx` instead of exact percentiles** — at 3M+ rows per
+  group boundary, an exact median requires a full sort; `percentile_approx`
+  uses a t-digest sketch to get a statistically negligible error at a
+  fraction of the shuffle cost. This is the single biggest change forced by
+  scale, not just "more rows."
+- **Found and fixed a real data quality bug**: an $863,372.12 fare for a
+  1.6-mile trip was skewing an entire zone/hour revenue bucket by
+  ~5x. Verified it was a genuine erroneous record (not a legitimate
+  airport fare) by inspecting the raw rows directly, then added an
+  explicit `fare_amount < 500` ceiling filter — rather than relying on
+  it being caught incidentally by the other filters.
+- **Verified determinism**: ran the standalone pipeline 3 times against
+  the same cached input and confirmed byte-identical Silver row counts and
+  Gold output each time — a real production concern is if it also matters
+  where the working directory lives (this project found and fixed an
+  iCloud Drive sync issue that was silently corrupting the local cached
+  file between runs).
+- **Task dependency over folding validation into the ETL notebook** —
+  keeps "did it run" (Task 1) separate from "was the output correct"
+  (Task 2), so the Job's run history shows exactly which one failed.
+
+## Next steps to extend further
+
+- Switch Bronze ingestion to an Auto Loader-style incremental pattern
+  instead of re-downloading the full monthly file each run
+- Add a `gold_revenue_by_borough_day` table joining `PULocationID` against
+  the public NYC taxi zone lookup table, to make Gold outputs human-readable
+  instead of raw location IDs
+- Revisit the Azure Data Factory design (`pipeline_NYCTaxiETL.json`) as a
+  follow-up if targeting roles that specifically want ADF experience
+
