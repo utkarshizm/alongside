@@ -1,0 +1,576 @@
+{
+  "source": "Cloudflare Workers AI, synthetic cases",
+  "created": "2026-12-20T07:32:14.050Z",
+  "latency": {
+    "p50": 1082,
+    "p95": 3872
+  },
+  "summary": [
+    {
+      "language": "all",
+      "method": "rules",
+      "n": 18,
+      "top1": 0.3333,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 0.7103,
+      "mrr": 0.6111
+    },
+    {
+      "language": "all",
+      "method": "hybrid",
+      "n": 18,
+      "top1": 1,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 1,
+      "mrr": 1
+    },
+    {
+      "language": "en",
+      "method": "rules",
+      "n": 9,
+      "top1": 0.3333,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 0.7103,
+      "mrr": 0.6111
+    },
+    {
+      "language": "en",
+      "method": "hybrid",
+      "n": 9,
+      "top1": 1,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 1,
+      "mrr": 1
+    },
+    {
+      "language": "hi",
+      "method": "rules",
+      "n": 9,
+      "top1": 0.3333,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 0.7103,
+      "mrr": 0.6111
+    },
+    {
+      "language": "hi",
+      "method": "hybrid",
+      "n": 9,
+      "top1": 1,
+      "recall3": 1,
+      "precision3": 0.3333,
+      "ndcg3": 1,
+      "mrr": 1
+    }
+  ],
+  "rows": [
+    {
+      "lang": "en",
+      "task": "Compare laptops for programming and long battery life.",
+      "target": "computers",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "computers",
+        "phones",
+        "appliances",
+        "jewellery",
+        "invitations",
+        "gifts",
+        "decor",
+        "cakes",
+        "fabrics"
+      ],
+      "ms": 3872
+    },
+    {
+      "lang": "hi",
+      "task": "प्रोग्रामिंग के लिए लंबी बैटरी वाला लैपटॉप चुनना है।",
+      "target": "computers",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "computers",
+        "appliances",
+        "phones",
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "gifts",
+        "cakes",
+        "decor"
+      ],
+      "ms": 3282
+    },
+    {
+      "lang": "en",
+      "task": "Help me pick a phone with a camera for night photos.",
+      "target": "phones",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "phones",
+        "computers",
+        "appliances",
+        "jewellery",
+        "fabrics",
+        "invitations",
+        "gifts",
+        "decor",
+        "cakes"
+      ],
+      "ms": 2924
+    },
+    {
+      "lang": "hi",
+      "task": "रात में अच्छी फोटो लेने वाला फोन चाहिए।",
+      "target": "phones",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "phones",
+        "appliances",
+        "computers",
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "gifts",
+        "cakes",
+        "decor"
+      ],
+      "ms": 2102
+    },
+    {
+      "lang": "en",
+      "task": "Which fridge uses the least electricity?",
+      "target": "appliances",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "appliances",
+        "computers",
+        "phones",
+        "invitations",
+        "fabrics",
+        "gifts",
+        "jewellery",
+        "cakes",
+        "decor"
+      ],
+      "ms": 1613
+    },
+    {
+      "lang": "hi",
+      "task": "कम बिजली खर्च करने वाला फ्रिज खरीदना है।",
+      "target": "appliances",
+      "rules": [
+        "phones",
+        "appliances",
+        "computers",
+        "cakes",
+        "invitations",
+        "decor",
+        "fabrics",
+        "gifts",
+        "jewellery"
+      ],
+      "hybrid": [
+        "appliances",
+        "computers",
+        "phones",
+        "fabrics",
+        "jewellery",
+        "invitations",
+        "gifts",
+        "cakes",
+        "decor"
+      ],
+      "ms": 1563
+    },
+    {
+      "lang": "en",
+      "task": "Find balloons for a space themed birthday party.",
+      "target": "decor",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "decor",
+        "gifts",
+        "cakes",
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "phones",
+        "appliances",
+        "computers"
+      ],
+      "ms": 2061
+    },
+    {
+      "lang": "hi",
+      "task": "जन्मदिन की सजावट के लिए गुब्बारे चाहिए।",
+      "target": "decor",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "decor",
+        "cakes",
+        "gifts",
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "phones",
+        "appliances",
+        "computers"
+      ],
+      "ms": 2738
+    },
+    {
+      "lang": "en",
+      "task": "Order a chocolate birthday cake for twenty guests.",
+      "target": "cakes",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "cakes",
+        "gifts",
+        "decor",
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "appliances",
+        "phones",
+        "computers"
+      ],
+      "ms": 1495
+    },
+    {
+      "lang": "hi",
+      "task": "बीस लोगों के लिए चॉकलेट का केक ऑर्डर करना है।",
+      "target": "cakes",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "cakes",
+        "gifts",
+        "decor",
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "appliances",
+        "phones",
+        "computers"
+      ],
+      "ms": 1082
+    },
+    {
+      "lang": "en",
+      "task": "Pick small presents for the kids to take home after the party.",
+      "target": "gifts",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "gifts",
+        "decor",
+        "cakes",
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "appliances",
+        "phones",
+        "computers"
+      ],
+      "ms": 870
+    },
+    {
+      "lang": "hi",
+      "task": "पार्टी के बाद बच्चों को देने के लिए छोटे तोहफे चाहिए।",
+      "target": "gifts",
+      "rules": [
+        "cakes",
+        "decor",
+        "gifts",
+        "phones",
+        "invitations",
+        "appliances",
+        "fabrics",
+        "computers",
+        "jewellery"
+      ],
+      "hybrid": [
+        "gifts",
+        "decor",
+        "cakes",
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "appliances",
+        "phones",
+        "computers"
+      ],
+      "ms": 888
+    },
+    {
+      "lang": "en",
+      "task": "Find a silk saree for the wedding.",
+      "target": "fabrics",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "fabrics",
+        "jewellery",
+        "invitations",
+        "cakes",
+        "gifts",
+        "decor",
+        "phones",
+        "computers",
+        "appliances"
+      ],
+      "ms": 622
+    },
+    {
+      "lang": "hi",
+      "task": "शादी के लिए रेशमी साड़ी खरीदनी है।",
+      "target": "fabrics",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "fabrics",
+        "jewellery",
+        "invitations",
+        "gifts",
+        "decor",
+        "appliances",
+        "cakes",
+        "phones",
+        "computers"
+      ],
+      "ms": 685
+    },
+    {
+      "lang": "en",
+      "task": "I need earrings to match my wedding necklace.",
+      "target": "jewellery",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "jewellery",
+        "fabrics",
+        "invitations",
+        "phones",
+        "decor",
+        "cakes",
+        "gifts",
+        "appliances",
+        "computers"
+      ],
+      "ms": 740
+    },
+    {
+      "lang": "hi",
+      "task": "शादी के हार से मेल खाते झुमके चाहिए।",
+      "target": "jewellery",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "jewellery",
+        "fabrics",
+        "invitations",
+        "phones",
+        "gifts",
+        "decor",
+        "cakes",
+        "computers",
+        "appliances"
+      ],
+      "ms": 598
+    },
+    {
+      "lang": "en",
+      "task": "Compare printers for wedding cards and envelopes.",
+      "target": "invitations",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "phones",
+        "computers",
+        "gifts",
+        "decor",
+        "cakes",
+        "appliances"
+      ],
+      "ms": 645
+    },
+    {
+      "lang": "hi",
+      "task": "शादी के निमंत्रण कार्ड और लिफाफे छपवाने हैं।",
+      "target": "invitations",
+      "rules": [
+        "invitations",
+        "fabrics",
+        "jewellery",
+        "phones",
+        "cakes",
+        "appliances",
+        "decor",
+        "computers",
+        "gifts"
+      ],
+      "hybrid": [
+        "invitations",
+        "jewellery",
+        "fabrics",
+        "gifts",
+        "cakes",
+        "decor",
+        "appliances",
+        "phones",
+        "computers"
+      ],
+      "ms": 635
+    }
+  ]
+}

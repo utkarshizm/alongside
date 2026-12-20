@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS alongside_ai_usage (owner TEXT PRIMARY KEY, bucket INTEGER NOT NULL, uses INTEGER NOT NULL);
