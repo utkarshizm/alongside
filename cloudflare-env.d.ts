@@ -1,6 +1,7 @@
 declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
+    AI?: {run:(model:string,input:{text:string[]})=>Promise<unknown>};
     ASSETS: Fetcher;
     GITHUB_CLIENT_ID?: string;
     GITHUB_CLIENT_SECRET?: string;

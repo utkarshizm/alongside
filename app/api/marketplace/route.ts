@@ -1,3 +1,4 @@
+import { rank } from "../../../lib/matching";
 import { env } from "cloudflare:workers";
 import { authenticate } from "../../../lib/session";
 import { areas,categories,languages,tiers,quote,validate,getWindow,score,isProfileGender,RequestData,Partner } from "../../../lib/marketplace";
@@ -26,6 +27,31 @@ export async function POST(req:Request){try{
  const u=await auth(req);if(!u)return fail("Sign in to continue.",401);
  let b:any;try{b=await req.json()}catch{return fail("Invalid request.")}if(!b||typeof b!=="object")return fail("Invalid request.");
  const db=DB(),a=b.action,stamp=now();
+  if(a==="semanticMatch"){
+  if(!env.AI)return fail("AI unavailable",503);
+  const d={...b.request,meeting:"Public meeting point",budget:0,consent:true,preferred:""} as RequestData;
+  const err=validate(d); if(err)return fail(err);
+  const {start,end}=getWindow(d);
+  const rows=await db.prepare(`SELECT p.id,p.name,p.gender,p.areas,p.categories,p.languages,p.tiers,p.experience,p.bio,p.status,p.available,p.created
+    FROM alongside_partners p WHERE p.status='Approved' AND p.available=1 AND p.id<>?
+    AND NOT EXISTS (SELECT 1 FROM alongside_requests r WHERE r.partner=p.id
+      AND r.status IN ('Offered','Awaiting confirmation','Confirmed','In progress')
+      AND r.start<? AND r.end>?) ORDER BY p.created DESC LIMIT 100`).bind(u.id,end,start).all<Row>();
+  const candidates=rows.results.map(row=>parsePartner(row)).map(p=>({...p,score:score(p,d)})).filter(p=>p.score>0);
+  if(candidates.length<2)return json({ids:candidates.map(p=>p.id),mode:"standard"});
+  const bucket=Math.floor(Date.now()/3600000);
+  const quota=await db.prepare(`INSERT INTO alongside_ai_usage (owner,bucket,uses) VALUES (?,?,1)
+    ON CONFLICT(owner) DO UPDATE SET bucket=excluded.bucket,uses=CASE WHEN bucket=excluded.bucket THEN uses+1 ELSE 1 END
+    WHERE bucket<>excluded.bucket OR uses<10`).bind(u.id,bucket).run();
+  if(!quota.meta.changes)return fail("Hourly AI limit reached",429);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+    const shortlist=candidates.sort((a,b)=>b.score-a.score);
+    const ids=await Promise.race([rank(env.AI,d.tasks,shortlist),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("Timeout")),8000)})]);
+    return json({ids:[...ids,...shortlist.slice(12).map(p=>p.id)],mode:"semantic"});
+  }catch{return fail("AI unavailable",503)}
+  finally{clearTimeout(timer)}
+ }
  if(a==="support"){if(!["Booking question","Safety concern","Privacy or data request","Other"].includes(b.topic)||!string(b.body,10,1200))return fail("Choose a topic and describe your issue (10–1200 characters).");const id=crypto.randomUUID();await db.prepare("INSERT INTO alongside_support (id,owner,email,topic,body,status,created,updated) VALUES (?,?,?,?,?,'Open',?,?)").bind(id,u.id,u.email,b.topic,b.body.trim(),stamp,stamp).run();return json({message:"Support request received. Check your account for a response; this is not an emergency service."},201)}
  if(a==="supportReply"){if(!u.admin)return fail("Not authorized.",403);if(!string(b.id,1,200)||!string(b.response,5,1200)||typeof b.resolved!=="boolean")return fail("Enter a response (5–1200 characters).");const q=await db.prepare("UPDATE alongside_support SET response=?,status=?,updated=? WHERE id=? AND status='Open'").bind(b.response.trim(),b.resolved?"Resolved":"Open",stamp,b.id).run();return q.meta.changes?json({message:"Support response saved."}):fail("Support ticket has already been resolved.",409)}
  if(a==="request"){
