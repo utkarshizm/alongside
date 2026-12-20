@@ -2,6 +2,7 @@ import {cleanTurns,draftPlan} from "../../../lib/planner";
 import {durations} from "../../../lib/marketplace";
 import { rankDetails } from "../../../lib/matching";
 import { env } from "cloudflare:workers";
+import {windowFor,makeReport,reportSQL,type Group} from "../../../lib/operations";
 import { authenticate } from "../../../lib/session";
 import { areas,categories,languages,tiers,quote,validate,getWindow,score,isProfileGender,RequestData,Partner } from "../../../lib/marketplace";
 export const dynamic="force-dynamic";
@@ -29,6 +30,13 @@ export async function POST(req:Request){try{
  const u=await auth(req);if(!u)return fail("Sign in to continue.",401);
  let b:any;try{b=await req.json()}catch{return fail("Invalid request.")}if(!b||typeof b!=="object")return fail("Invalid request.");
  const db=DB(),a=b.action,stamp=now();
+ if(a==="operationsReport"){
+   if(!u.admin)return fail("Administrator access required.",403);
+   if(![7,30,90].includes(b.days))return fail("Select 7, 30 or 90 days.");
+   const at=Date.now(),range=windowFor(b.days,at);
+   const {results}=await db.prepare(reportSQL).bind(range.start,range.end,range.bucket).all<Group>();
+   return json(makeReport(b.days,at,results))
+ }
   if(a==="planVisit"){
     let turns:string[];
     try{turns=cleanTurns(b.turns)}catch{return fail("Use up to six messages of 500 characters each.")}

@@ -105,4 +105,13 @@ await call("provider",{action:"supportReply",id:ticket,response:"Not allowed.",r
 await call("operator",{action:"supportReply",id:ticket,response:"QA response.",resolved:true},200);
 assert.equal((await call("customer",null,200)).support[0].response,"QA response.");
 assert.equal((await call("other",null,200)).support.length,0);
+const reportRequest={action:"operationsReport",days:30};
+await call(null,reportRequest,401);
+await call("customer",reportRequest,403);
+await call("operator",{...reportRequest,days:999},400);
+const metrics=await call("operator",reportRequest,200);
+assert.equal(metrics.daily.length,30);
+assert.equal(metrics.groups.find(g=>g.kind==="status"&&g.label==="Completed").n,1);
+assert.ok(metrics.groups.some(g=>g.kind==="companion"&&g.stars===5));
+assert.doesNotMatch(JSON.stringify(metrics),/@example\.test|QA review|Metro entrance/);
 console.log("All isolated marketplace API smoke checks passed.");
