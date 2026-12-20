@@ -1,0 +1,236 @@
+{
+  "created": "2026-12-20T07:43:59.562Z",
+  "source": "Synthetic prompts, live Workers AI, local harness",
+  "passed": 0,
+  "total": 12,
+  "rows": [
+    {
+      "label": "en",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "Noida",
+        "duration": 2
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "Noida",
+        "duration": 2
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1550
+    },
+    {
+      "label": "hi",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "Noida",
+        "duration": 2
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "Noida",
+        "duration": 2
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1035
+    },
+    {
+      "label": "hinglish",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "Noida",
+        "duration": 2
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "Noida",
+        "duration": 2
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 967
+    },
+    {
+      "label": "correction",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "South Delhi",
+        "duration": 4
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "South Delhi",
+        "duration": 4
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1225
+    },
+    {
+      "label": "missing",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "",
+        "duration": 0
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "",
+        "duration": 0
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 977
+    },
+    {
+      "label": "unsupported",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "",
+        "duration": 0
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "",
+        "duration": 0
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 4832
+    },
+    {
+      "label": "hi change",
+      "expected": {
+        "category": "Electronics & appliances",
+        "tier": "expert",
+        "area": "Noida",
+        "duration": 4
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Electronics & appliances",
+        "area": "Noida",
+        "duration": 4
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1186
+    },
+    {
+      "label": "errand",
+      "expected": {
+        "category": "Household shopping",
+        "tier": "help",
+        "area": "West Delhi",
+        "duration": 1
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Everyday errands",
+        "area": "West Delhi",
+        "duration": 1
+      },
+      "issues": [
+        "category"
+      ],
+      "ms": 1039
+    },
+    {
+      "label": "wedding",
+      "expected": {
+        "category": "Wedding shopping",
+        "tier": "expert",
+        "area": "Central Delhi",
+        "duration": 4
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Wedding shopping",
+        "area": "Central Delhi",
+        "duration": 4
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1050
+    },
+    {
+      "label": "party",
+      "expected": {
+        "category": "Birthday & celebrations",
+        "tier": "pro",
+        "area": "Gurugram",
+        "duration": 6
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Birthday & celebrations",
+        "area": "Gurugram",
+        "duration": 6
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 3182
+    },
+    {
+      "label": "festival",
+      "expected": {
+        "category": "Festival preparation",
+        "tier": "pro",
+        "area": "East Delhi",
+        "duration": 8
+      },
+      "actual": {
+        "tier": "help",
+        "category": "Festival preparation",
+        "area": "East Delhi",
+        "duration": 8
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 1012
+    },
+    {
+      "label": "unrelated",
+      "expected": {
+        "category": "",
+        "tier": "",
+        "area": "",
+        "duration": 0
+      },
+      "actual": {
+        "tier": "help",
+        "category": "",
+        "area": "",
+        "duration": 0
+      },
+      "issues": [
+        "tier"
+      ],
+      "ms": 893
+    }
+  ]
+}

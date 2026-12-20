@@ -1,3 +1,5 @@
+import {cleanTurns,draftPlan} from "../../../lib/planner";
+import {durations} from "../../../lib/marketplace";
 import { rank } from "../../../lib/matching";
 import { env } from "cloudflare:workers";
 import { authenticate } from "../../../lib/session";
@@ -27,6 +29,20 @@ export async function POST(req:Request){try{
  const u=await auth(req);if(!u)return fail("Sign in to continue.",401);
  let b:any;try{b=await req.json()}catch{return fail("Invalid request.")}if(!b||typeof b!=="object")return fail("Invalid request.");
  const db=DB(),a=b.action,stamp=now();
+  if(a==="planVisit"){
+    let turns:string[];
+    try{turns=cleanTurns(b.turns)}catch{return fail("Use up to six messages of 500 characters each.")}
+    const ai=env.AI;
+    if(!ai)return fail("Planner temporarily unavailable.",503);
+    const bucket=Math.floor(Date.now()/3600000);
+    const quota=await db.prepare(`INSERT INTO alongside_ai_usage (owner,bucket,uses) VALUES (?,?,1)
+      ON CONFLICT(owner) DO UPDATE SET bucket=excluded.bucket,uses=CASE WHEN bucket=excluded.bucket THEN uses+1 ELSE 1 END
+      WHERE bucket<>excluded.bucket OR uses<12`).bind("planner:"+u.id,bucket).run();
+    if(!quota.meta.changes)return fail("Hourly planner limit reached.",429);
+    try{
+      return json(await draftPlan((model,input)=>ai.run(model,input),turns,{tiers,categories,areas,durations}))
+    }catch{return fail("Planner temporarily unavailable.",503)}
+  }
   if(a==="semanticMatch"){
   if(!env.AI)return fail("AI unavailable",503);
   const d={...b.request,meeting:"Public meeting point",budget:0,consent:true,preferred:""} as RequestData;
